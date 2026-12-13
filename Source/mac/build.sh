@@ -16,7 +16,7 @@ xcrun clang++ "${flags[@]}" -c tine.cpp -o "$work/tine.o"
 xcrun clang++ "${flags[@]}" -fobjc-arc -c mac/cocoa.mm -o "$work/cocoa.o"
 xcrun clang++ -bundle -arch arm64 -arch x86_64 "$work/tine.o" "$work/cocoa.o" -framework AppKit -framework CoreGraphics -o "$binary"
 codesign --force --sign - --timestamp=none "$bundle"
-lipo -verify_arch arm64 x86_64 "$binary"
+lipo "$binary" -verify_arch arm64 x86_64
 codesign --verify --strict --all-architectures --verbose=2 "$bundle"
 lipo -info "$binary"
 # Publish the complete bundle in one archive so macOS permissions survive transport.
