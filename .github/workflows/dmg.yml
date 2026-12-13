@@ -1,0 +1,48 @@
+name: Tine disk image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Package and test on Apple Silicon
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -eu
+          test "$(uname -m)" = arm64
+          bash Source/mac/dmg.sh
+          bash Source/mac/test-dmg.sh "$PWD/Source/build/mac/Tine.dmg"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Tine-universal-dmg
+          if-no-files-found: error
+          path: |
+            Source/build/mac/Tine.dmg
+            Source/build/mac/Tine.dmg.sha256
+  intel:
+    needs: package
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: Tine-universal-dmg
+          path: incoming
+      - name: Install the same disk image and run the Intel VST3 host
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -eu
+          test "$(uname -m)" = x86_64
+          (cd incoming && shasum -a 256 -c Tine.dmg.sha256)
+          bash Source/mac/test-dmg.sh "$PWD/incoming/Tine.dmg"
