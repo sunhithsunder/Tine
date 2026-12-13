@@ -3,7 +3,7 @@
 int main() {
     auto module=GetModuleHandleW(nullptr);
     CHECK(payload(module));
-    auto setup=LoadLibraryExW(L".\\Tine-Setup-1.1-x64.exe",nullptr,LOAD_LIBRARY_AS_DATAFILE);
+    auto setup=LoadLibraryExW(L".\\tine.exe",nullptr,LOAD_LIBRARY_AS_DATAFILE);
     CHECK(setup);
     auto res=FindResourceW(setup,MAKEINTRESOURCEW(100),RT_RCDATA);
     CHECK(res&&SizeofResource(setup,res)==byteCount);
@@ -65,16 +65,16 @@ int main() {
             puts("Different build and unrelated file preservation passed.");
         }
     }
-    // Supply the original module as build\Tine-v1.vst3 to exercise migration.
-    if(GetFileAttributesW(L"Tine-v1.vst3")!=INVALID_FILE_ATTRIBUTES){
+    for(auto original:{L"Tine-v1.vst3",L"Tine-v11.vst3"}){
+        if(GetFileAttributesW(original)==INVALID_FILE_ATTRIBUTES)continue;
         CHECK(bundle.install()==0);
-        CHECK(CopyFileW(L"Tine-v1.vst3",bundle.file.c_str(),FALSE));
+        CHECK(CopyFileW(original,bundle.file.c_str(),FALSE));
         CHECK(bundle.inspect()==Status::upgrade);
         CHECK(bundle.install(true)==0);
         CHECK(bundle.inspect()==Status::present);
         CHECK(bundle.install(true)==ERROR_REVISION_MISMATCH);
         CHECK(bundle.remove()==0);
-        puts("Exact 1.0 -> 1.1 upgrade, verification and removal passed.");
+        printf("%ls upgrade to 1.2, verification and removal passed.\n",original);
     }
     CHECK(RemoveDirectoryW(bundle.vst.c_str()));
     CHECK(RemoveDirectoryW(base.c_str()));

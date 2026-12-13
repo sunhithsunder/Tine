@@ -76,16 +76,55 @@ struct Editor:View {
  I canResize()override{return ok;}
  I constrain(Rect* r)override{if(!r)return invalid;int x=clamp(r->right-r->left,675,1688);
   r->right=r->left+x;r->bottom=r->top+int(round(x*double(Height)/Width));return ok;}
-#include "kit_view.h"
+ static constexpr int Grid=70;
+void header(Art& a,const Settings& s){
+ a.logo();a.stroke(130,19,130,45,line);
+ a.label(153,17,125,31,L"Drum tuner",17,dim);
+ W b[64];auto v=plug->get(Trim);
+ swprintf(b,64,L"%+.1f dB",value(Trim,v));
+ a.label(414,18,68,27,L"VOLUME",12,dim,0,true);
+ a.label(621,18,74,27,b,14,paper,2,true);
+ int x=482,width=135,t=int(round(width*v));
+ a.box(x,26,width,3,line);a.box(x,26,t,3,paper);
+ a.box(x+t-2,20,5,15,hover==Trim||drag==Trim?0xffffffff:paper);
+ double db=20*log10(max(1.e-6f,plug->dsp.meters.out.load()));
+ for(int j=0;j<34;j++)a.box(x+j*4,39,3,3,j*1.3<db+44?(db>0&&j>31?0xffed9375:dim):line);
+ a.stroke(712,19,712,45,line);
+ Tint c=s.bypass?quiet:paper;
+ Gdiplus::Pen p(hover==Bypass?paper:c,1.8f);a.g.DrawArc(&p,736,25,15,15,-55.f,290.f);
+ a.stroke(744,22,744,32,c,2);
+ a.label(762,20,74,25,s.bypass?L"Bypass":L"Active",15,c);
+ a.stroke(0,65,Width,65,line);
+}
+int pickMenu(HMENU menu,int x,int y){
+ POINT pt={x*w/Width,y*h/Height};ClientToScreen(win,&pt);
+ int v=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,pt.x,pt.y,0,win,nullptr);
+ DestroyMenu(menu);return v;
+}
+ void chooseScale(){
+  HMENU menu=CreatePopupMenu();W name[128];
+  bool custom=plug->get(Custom)>.5;
+  int current=int(value(Scale,plug->get(Scale)));
+  for(int i:menuOrder){
+   wide(name,scales[i]);
+   AppendMenuW(menu,!custom&&i==current?MF_CHECKED:MF_STRING,i+1,name);
+  }
+  AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+  AppendMenuW(menu,custom?MF_CHECKED:MF_STRING,scaleCount+1,L"Custom");
+  int choice=pickMenu(menu,148,173)-1;
+  if(choice<0)return;
+  if(choice==scaleCount)plug->gesture(Custom,1);
+  else{plug->gesture(Scale,norm(Scale,choice));plug->gesture(Custom,0);}
+ }
  void draw(HDC dc){
   Art a(dc,w,h);auto s=plug->snapshot();auto& m=plug->dsp.meters;
   W b[96];bool live=!s.bypass;Tint active=live?paper:quiet;
-  header(a,s);if(kitPage){drawKit(a,s);return;}
+  header(a,s);
   a.stroke(0,330,Width,330,line);a.stroke(332,89,332,306,line);
   a.tag(30,87,L"KEY");a.tag(149,87,L"SCALE");
   wide(b,notes[s.key]);a.label(26,106,117,82,b,76,paper);
   a.box(148,121,153,50,hover==Scale?line:0xff222325);
-  wide(b,s.mask?"Custom":scales[s.scale]);a.label(161,121,114,50,b,20);
+  wide(b,s.mask?"Custom":scales[s.scale]);a.label(158,121,114,50,b,wcslen(b)>12?14.f:wcslen(b)>9?17.f:20.f);
   a.stroke(276,144,281,149,paper,1.6f);a.stroke(281,149,286,144,paper,1.6f);
   if(s.mask)a.label(30,175,280,23,L"Toggle notes below. Click the key to transpose.",12,dim);
   for(int i=0;i<12;i++){
@@ -96,8 +135,6 @@ struct Editor:View {
   }
   a.tag(364,87,L"HIT MONITOR");
   int hit=clamp(m.kind.load(),0,7);wide(b,sounds[hit]);
-  int recent=plug->dsp.kit.last;
-  if(hit&&recent>=0&&recent<Slots&&s.rule[recent].label&&m.age>=36)wide(b,tags[s.rule[recent].label]);
   a.label(660,84,154,26,b,16,hit?paper:dim,2);
   int left=364,right=814,cy=177;
   a.box(left,121,450,112,0xff151617);
@@ -147,10 +184,7 @@ struct Editor:View {
   if(y>=9&&y<59){
    if(x>=723)return Bypass;
    if(x>=473&&x<700)return Trim;
-   if(x>=145&&x<254)return TunerTab;
-   if(x>=260&&x<342)return KitTab;
   }
-  if(kitPage)return kitHit(x,y);
   if(y>=120&&y<=173&&x>=148&&x<=302)return Scale;
   if(x>=30&&x<306&&y>=208&&y<310)return Grid+(x-30)/46+(y-208)/51*6;
   if(x>=26&&x<=143&&y>=108&&y<192)return Key;
@@ -159,8 +193,6 @@ struct Editor:View {
  }
  void press(int x,int y,bool reset){
   int id=hit(x,y);if(id<0)return;
-  if(id==TunerTab||id==KitTab){kitPage=id==KitTab;return;}
-  if(kitPage&&kitPress(id,x,y))return;
   if(id>=Grid&&id<Grid+12){
    int note=id-Grid;auto s=plug->snapshot();
    if(!s.mask)plug->gesture(Key,norm(Key,note));
@@ -182,10 +214,6 @@ struct Editor:View {
   }
   if(id>=Count)return;
   if(reset){plug->gesture(id,norm(id,spec[id].init));return;}
-  if(id>=FirstSlot){
-   int i=(id-FirstSlot)/3;
-   if(value(route(i),plug->get(route(i)))<Relative)plug->gesture(route(i),norm(route(i),Relative));
-  }
   drag=id;fromValue=plug->get(id);fromX=x;SetCapture(win);
   if(plug->host)plug->host->begin(id);move(x);
  }
@@ -193,13 +221,11 @@ struct Editor:View {
   if(drag<0)return;
   bool precise=GetKeyState(VK_SHIFT)<0;
   double v=fromValue+(x-fromX)/1800.;
-  if(drag>=FirstSlot)v=fromValue+(x-fromX)/(precise?2400.:240.);
-  else if(!precise){
+  if(!precise){
    if(drag==Trim)v=fromX>=618?fromValue+(x-fromX)/150.:(x-482)/135.;
    else v=(x-31-(drag-Amount)*407)/375.;
   }
   if(drag==Trim&&abs(v-.75)<.008)v=.75;
-  if(drag>=FirstSlot)v=round(v*2400.)/2400.;
   plug->edit(drag,clamp(v,0.,1.));
  }
  static LRESULT CALLBACK proc(HWND wnd,UINT msg,WPARAM a,LPARAM b){

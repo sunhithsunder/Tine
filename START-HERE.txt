@@ -1,45 +1,23 @@
-Tine 1.1 for Windows x64
-VST3 audio effect
+Tine 1.2 for Windows x64
 
-Close Live. Open Tine-Setup-1.1-x64.exe and choose Install, or Update
-if you have the original 1.0 build. The installer is unsigned and needs
-administrator access. To uninstall, run the same EXE and choose Remove.
+Download tine.exe from https://github.com/sunhithsunder/Tine/releases/latest
+Close your audio software and run tine.exe. Choose Install or Update.
+The installer is unsigned and needs administrator access. Run it again
+to remove this version.
 
-If you downloaded the ZIP, extract it first. Copy the whole Tine.vst3
-folder from VST3 into C:\Program Files\Common Files\VST3\ or run
-Install-Tine.cmd as administrator. Keep just one copy.
+If you used per-hit edits in 1.1, render those tracks before updating.
+Tine 1.2 keeps the main tuner settings and no longer applies those edits.
 
-In Live 12, open Settings > Plug-Ins. Enable Use VST3 Plug-In System
-Folder, click Rescan and search for Tine. Drop it on an audio track or
-after Drum Rack or Simpler on a MIDI track.
+In Live 12, go to Settings > Plug-Ins, turn on Use VST3 Plug-In System
+Folder and rescan. Search for Tine. Drop it on an audio track or after
+Drum Rack or Simpler on a MIDI track.
 
-Try it with a loop
+Select the key and pick a scale directly from the dropdown. Choose
+Custom to toggle individual notes. Click the large key to transpose.
+Use Tuning to adjust how far the drums move toward each note.
+Turn Sensitivity down if the monitor picks up too many hits.
+Adjust Volume in the top right and click Active to compare.
 
-Play Listen.wav. Tine comes in at 0:04. To try that setting on your
-own drums, pick D and Root + 5th. For a custom scale, choose Custom and
-click the notes you want to keep. Click the big key to transpose them.
-Use Volume at the top right to match levels when comparing with bypass.
-
-Tune one sound
-
-Open Kit and let the loop play. Pause scan once the hits you want
-appear. Click the play icon to hear a short preview. A question mark
-means the name is a suggestion. Click the name to label it yourself.
-Play the loop again after reopening a project to refresh previews.
-
-Pick Manual only to hear just your edits. For a pitched drum, choose
-a target note or use Offset and drag left or right to tune by ear.
-Hold Shift for fine adjustments. Double-click the slider to reset it.
-Dry leaves the sound alone. Auto + edits keeps tuning the rest to
-the selected scale. A bright hit with no clear pitch can be shifted
-by ear using its High band slider.
-
-Kit groups up to 16 sounds. Overlapping hits can share a preview,
-similar drums can merge, and changes to high frequencies can affect
-other bright sounds. To isolate a pad, put Tine after its instrument
-inside Drum Rack. Tine adds about 44 ms of delay, even in bypass.
-For live finger drumming, try adding it after recording.
-
-See Checks.txt for the local VST3 test results. Live 12 Suite is
-unverified. The scanner stopped with Windows error 623 before loading
-the plug-in.
+Tine adds about 44 ms of delay. If you play pads live, record first.
+See README.md for examples and Checks.txt for the standalone tests.
+Loading inside Ableton Live 12 Suite is still unverified.

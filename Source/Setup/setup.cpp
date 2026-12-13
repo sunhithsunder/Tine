@@ -11,6 +11,7 @@
 #include <memory>
 #pragma comment(lib,"bcrypt.lib")
 
+#include "drums.h"
 using Text = std::wstring;
 const BYTE* dataBytes = nullptr;
 DWORD byteCount = 0;
@@ -43,11 +44,12 @@ struct File {
         }
         return true;
     }
-    bool v10() const {
-        // Sole supported upgrade source, SHA-256 of the shipped 1.0 module.
+    bool previousBuild() const {
+        // Accept only the two previously distributed modules.
         static const BYTE known[32]={0x27,0x2f,0x9f,0xb7,0x33,0x64,0x53,0x57,0xbd,0xf7,0xe5,0x35,0xf7,0x47,0xee,0xae,0xf2,0x0e,0x1f,0x1a,0xd1,0x6c,0x51,0x52,0x33,0x5a,0x2a,0xff,0x00,0xc7,0xac,0x94};
+        static const BYTE known11[32]={0x22,0x26,0xdd,0x9c,0xa9,0xc2,0xef,0x9a,0x37,0x6c,0x39,0x84,0xdf,0x86,0x38,0x12,0xb6,0xd1,0x36,0xc3,0x89,0xd6,0xd8,0xd,0xcc,0x88,0xb8,0x91,0x26,0x19,0x35,0xd4};
         BY_HANDLE_FILE_INFORMATION m{};
-        if (!GetFileInformationByHandle(h,&m) || m.nFileSizeHigh || m.nFileSizeLow!=268800 ||
+        if (!GetFileInformationByHandle(h,&m) || m.nFileSizeHigh || (m.nFileSizeLow!=268800 && m.nFileSizeLow!=309248) ||
             (m.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) ||
             !SetFilePointerEx(h,{},nullptr,FILE_BEGIN)) return false;
         std::unique_ptr<BYTE[]> b(new(std::nothrow) BYTE[m.nFileSizeLow]);
@@ -57,7 +59,7 @@ struct File {
         if(BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0)<0)return false;
         auto result=BCryptHash(alg,nullptr,0,b.get(),n,digest,sizeof(digest));
         BCryptCloseAlgorithmProvider(alg,0);
-        return result>=0&&!memcmp(digest,known,sizeof(known));
+        return result>=0&&(!memcmp(digest,known,sizeof(known))||!memcmp(digest,known11,sizeof(known11)));
     }
     bool dispose() const {
         FILE_DISPOSITION_INFO info{TRUE};
@@ -90,7 +92,7 @@ struct Bundle {
         }
         File f(CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
         if(!f.valid()) return GetLastError()==ERROR_FILE_NOT_FOUND ? Status::absent : Status::conflict;
-        return f.matches()?Status::present:f.v10()?Status::upgrade:Status::conflict;
+        return f.matches()?Status::present:f.previousBuild()?Status::upgrade:Status::conflict;
     }
     DWORD install(bool upgrade=false) const {
         for (const Text* path : {&vst,&root,&contents,&platform}) {
@@ -156,7 +158,9 @@ DWORD elevated(HWND parent,bool remove,bool upgrade) {
     if(!ShellExecuteExW(&run)) return GetLastError();
     DWORD result=ERROR_GEN_FAILURE;
     if(run.hProcess) {
-        WaitForSingleObject(run.hProcess,INFINITE);
+        while(WaitForSingleObject(run.hProcess,33)==WAIT_TIMEOUT){
+            RedrawWindow(GetDlgItem(parent,206),nullptr,nullptr,RDW_INVALIDATE|RDW_UPDATENOW);
+        }
         GetExitCodeProcess(run.hProcess,&result);
         CloseHandle(run.hProcess);
     }
@@ -166,6 +170,9 @@ DWORD elevated(HWND parent,bool remove,bool upgrade) {
 
 constexpr COLORREF black=RGB(19,20,21),white=RGB(233,233,229),grey=RGB(174,177,179);
 struct Window {
+    DrumArt art;
+    ULONGLONG origin=GetTickCount64();
+    bool motion=true;
     Bundle& bundle;
     Status state;
     bool done=false,busy=false;
@@ -189,15 +196,18 @@ struct Window {
         InvalidateRect(w,nullptr,TRUE);
     }
     void init(HWND w) {
-        brand=font(w,22,FW_BOLD,L"Bahnschrift");
+        BOOL enabled=TRUE;
+        if(SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0))motion=enabled!=FALSE;
+        if(motion)SetTimer(w,42,33,nullptr);
+        brand=font(w,21,FW_BOLD,L"Bahnschrift");
         title=font(w,15,FW_SEMIBOLD,L"Bahnschrift");
         captionFont=font(w,9,FW_NORMAL,L"Segoe UI");
-        for(int id:{201,202,203,205})
+        for(int id:{201,202,203,204,205})
             SendDlgItemMessageW(w,id,WM_SETFONT,(WPARAM)(id==201?brand:id==203?title:captionFont),FALSE);
         if(state==Status::absent) {
-            show(w,L"Install Tine",L"Close Ableton Live and other audio hosts first. Tine will be available to all users in the system VST3 folder.",L"Install");
+            show(w,L"Install Tine",L"Close your audio software before installing.",L"Install");
         } else if(state==Status::upgrade) {
-            show(w,L"Update Tine to 1.1",L"Close all audio hosts. Update replaces the verified Tine 1.0 plug-in. Your saved projects keep their original settings.",L"Update");
+            show(w,L"Update Tine to 1.2",L"Close your audio software first. Per-hit edits from the old Kit page no longer apply.",L"Update");
         } else if(state==Status::present) {
             show(w,L"Tine is already installed",L"This version matches the installed plug-in. Close setup to keep it, or choose Remove to uninstall it.",L"Remove");
         } else {
@@ -218,7 +228,7 @@ struct Window {
         if(err==ERROR_CANCELLED) return;
         if(err || (!remove&&bundle.inspect()!=Status::present)) {
             Text issue=err==ERROR_SHARING_VIOLATION||err==ERROR_ACCESS_DENIED?
-                L"Close Live and other plug-in hosts, then try again. Check that you have permission to change the system VST3 folder.":
+                L"Close all plug-in hosts, then try again. Check that you have permission to change the system VST3 folder.":
                 L"Setup could not verify the change. Check the installation folder for a different copy of Tine.";
             issue+=L"\n\nWindows error "+std::to_wstring(err?err:ERROR_INVALID_DATA);
             MessageBoxW(w,issue.c_str(),L"Tine Setup",MB_OK|MB_ICONERROR);
@@ -226,7 +236,7 @@ struct Window {
         }
         done=true;
         if(remove) show(w,L"Tine was removed",L"Reopen your audio host to refresh its plug-in list. Your projects and samples are unchanged.",L"Done");
-        else show(w,L"Tine is installed",L"Open Live, go to Settings > Plug-Ins, enable the VST3 system folder and rescan. Search for Tine and add it after your drum instrument.",L"Done");
+        else show(w,L"Tine is installed",L"Rescan your VST3 plug-ins to start using Tine.",L"Done");
         SetFocus(GetDlgItem(w,IDOK));
     }
 #endif
@@ -240,6 +250,10 @@ struct Window {
         }
         if(!self) return FALSE;
         switch(msg) {
+        case WM_TIMER:
+            if(a==42&&!IsIconic(w))InvalidateRect(GetDlgItem(w,206),nullptr,FALSE);
+            return TRUE;
+        case WM_DESTROY:KillTimer(w,42);break;
         case WM_CLOSE: if(!self->busy) EndDialog(w,0);return TRUE;
         case WM_COMMAND:
             if(self->busy) return TRUE;
@@ -257,6 +271,10 @@ struct Window {
         }
         case WM_DRAWITEM:{
             auto it=(DRAWITEMSTRUCT*)b;
+            if(it->CtlID==206){
+                self->art.draw(it->hDC,it->rcItem,self->motion?(GetTickCount64()-self->origin)*.001:0.);
+                return TRUE;
+            }
             if(it->CtlType!=ODT_BUTTON)return FALSE;
             bool primary=it->CtlID==IDOK;
             COLORREF fill=primary?white:RGB(49,51,52);

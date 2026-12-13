@@ -1,4 +1,4 @@
-Tine  1.1.0  Fx|Pitch Shift
+Tine  1.2.0  Fx|Pitch Shift
 Parameter names, automation, state restore and malformed state rejection passed.
 44100 Hz / 1936 frames / 43.90 ms: simultaneous 55 -> 65.41 and 176 -> 130.81 Hz, target amplitudes 0.420 and 0.220
 48000 Hz / 2112 frames / 44.00 ms: simultaneous 55 -> 65.41 and 176 -> 130.81 Hz, target amplitudes 0.420 and 0.220
@@ -21,30 +21,21 @@ Outputs 49, 55, F, G and unchanged 182 Hz: 0.0317 0.4386 0.2386 0.0006 0.0141
 D minor on one channel: concurrent 52 and 182 Hz corrected to A and F, 6102 Hz retained.
 Zero tuning null test passed.
 Custom pitch mask and transposition passed.
-Learned 55.0 Hz Low tone
-Learned 175.0 Hz Tonal
-Two co-occurring pitches, manual-only, isolated note override, offset, dry, gain, 1.0 migration and kit recall passed.
-Silence produced no rows.
-Bright hit left unpitched, then high band shifted down one octave by hand.
-Custom note toggle, volume, kit tab, relative pitch gesture and recorded audio preview passed.
+Output gain, 1.0 and 1.1 session migration and new state recall passed.
+All 13 scale names, intervals and audio checks passed.
+Custom note toggle and header volume passed.
 Editor attachment, draw, key, fader, bypass, scaling and removal passed.
 Passed.
-Tine  1.1.0  Fx|Pitch Shift
-Isolated drum tests: 80 samples, 80 detected, 0 with extra rows, 69 with a pitch, 11 without.
-Embedded VST3 matches the distributed build (309248 bytes).
+Embedded VST3 matches the distributed build (271872 bytes).
 Clean install and duplicate protection passed.
 Locked file protection, removal and reinstall passed.
 Different build and unrelated file preservation passed.
-Exact 1.0 -> 1.1 upgrade, verification and removal passed.
+Tine-v1.vst3 upgrade to 1.2, verification and removal passed.
+Tine-v11.vst3 upgrade to 1.2, verification and removal passed.
 Installer dialogs passed for clean, matching and conflicting installs.
 
-Drum family suggestions on the 80 isolated 606, 707, 808 and 909 samples
-used for detector tuning, with a fresh scan for each sample
-58 matched the broad family (19 kicks, 22 toms, 10 snares, 6 cymbals, 1 hi-hat).
-22 had no family suggestion. This is a development set, not a blind test.
-These results do not measure separation or grouping on mixed loops.
-No third-party audio is included. Live 12 Suite loading remains unverified.
+Live 12 Suite loading remains unverified.
 
 SHA-256
-12e65347958ad597a9106126d0d13d6112956411209d8e85d3829aeb51511fa2  Tine-Setup-1.1-x64.exe
-2226dd9ca9c2ef9a376c3984df863812b6d136c389d6d80dcc88b891261935d4  Tine.vst3
+a31ec05f0e000f108ab95197f12038926bfea202eda03e349a2b2efc57463ddd  tine.exe
+84d74361028f44a6a9cdf3bff342bef86879670ce985b01a8f82ee47c237a5c3  Tine.vst3
