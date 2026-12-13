@@ -59,11 +59,13 @@ void lettering(int x,int y,int w,int h,const wchar_t* str,float size,unsigned c,
  [self addTrackingArea:self.tracking];
 }
 -(void)drawRect:(NSRect)dirty{
+ @autoreleasepool {
  if(!self.owner)return;
  auto dc=context();
  CGContextSaveGState(dc);CGContextScaleCTM(dc,self.bounds.size.width/Width,self.bounds.size.height/Height);
  self.owner->render();
  CGContextRestoreGState(dc);
+ }
 }
 -(void)sendEvent:(NSEvent*)event kind:(int)kind{
  if(!self.owner||NSIsEmptyRect(self.bounds))return;
@@ -98,14 +100,17 @@ void* attachPanel(TineSurface* owner,void* parent,int w,int h){
  }
 }
 void detachPanel(void* raw){
+ @autoreleasepool {
  TineAudio120Panel* view=(__bridge_transfer TineAudio120Panel*)raw;
  view.owner=nullptr;[view.redraw invalidate];view.redraw=nil;
  [view removeFromSuperview];
+ }
 }
 void sizePanel(void* raw,int w,int h){
  [(__bridge TineAudio120Panel*)raw setFrameSize:NSMakeSize(w,h)];
 }
 void showList(void* raw,bool key,const char* const* titles,const int* order,int count,int selected){
+ @autoreleasepool {
  TineAudio120Panel* view=(__bridge TineAudio120Panel*)raw;
  NSMenu* menu=[[NSMenu alloc] initWithTitle:key?@"Key":@"Scale"];
  menu.autoenablesItems=NO;
@@ -120,4 +125,5 @@ void showList(void* raw,bool key,const char* const* titles,const int* order,int 
  }
  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint((key?30:148)*view.bounds.size.width/Width,
                                                             173*view.bounds.size.height/Height) inView:view];
+}
 }

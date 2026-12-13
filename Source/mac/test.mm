@@ -11,6 +11,11 @@ static void onCrash(int reason){
 }
 #import <AppKit/AppKit.h>
 int runTineTests();
+// Drain objects retained by AppKit before the host unloads the bundle.
+void withPanelPool(void (*test)(void*),void* context){
+ @autoreleasepool {test(context);}
+ puts("AppKit editor resources released.");
+}
 int main(){
  @autoreleasepool {
   setbuf(stdout,nullptr);signal(SIGSEGV,onCrash);signal(SIGBUS,onCrash);

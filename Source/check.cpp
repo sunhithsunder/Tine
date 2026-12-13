@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <cstdlib>
 #include <CoreFoundation/CoreFoundation.h>
+void withPanelPool(void (*test)(void*),void* context);
 void* testParent();
 bool testPanel(void* parent);
 void removeParent(void* parent);
@@ -227,6 +228,12 @@ int main(){
   phase+=tau*(f+85*exp(-t*60))/fs;
   loop[i]=float((step==1||step==5?.28*n*exp(-t*71):(.65*sin(phase)+n*(step%4==2?.52:.12))*exp(-t*(step%4==2?18:12))));
  }
- host.play(loop);host.editor();host.stop();puts("Passed.");return 0;
+ host.play(loop);
+#ifdef __APPLE__
+ withPanelPool([](void* p){static_cast<Host*>(p)->editor();},&host);
+#else
+ host.editor();
+#endif
+ host.stop();puts("Passed.");return 0;
 }
 
