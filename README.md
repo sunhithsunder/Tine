@@ -1,35 +1,5 @@
 # Tine
 
-[Download Tine for Windows x64](https://github.com/sunhithsunder/Tine/releases/latest/download/tine.exe)
-
-[Download Tine.dmg for Apple Silicon and Intel](https://github.com/sunhithsunder/Tine/raw/main/VST3/macOS/Tine.dmg) · [Mac install guide](MACOS.md)
-
-![Tine bringing a 52 Hz hit up to A in D minor](Tine.png)
-
-## Getting it running in Live 12
-
-### Windows
-
-The Windows build passed the [standalone tests](Checks.txt). I haven’t verified it in Live 12 Suite yet because Ableton’s scanner stopped with Windows error 623 before it could check Tine.
-
-Close Live, open `tine.exe` and choose **Install**. If you already have 1.0 or 1.1, choose **Update**. Windows will ask for administrator access and may show “Unknown publisher” because the installer is unsigned.
-
-If you used the Kit page in 1.1, bounce any parts you want to keep before updating. The new version keeps your main tuner settings and drops the per-hit edits.
-
-### Mac
-
-Quit Live, open `Tine.dmg` and double-click **Install Tine.pkg**. Eject the disk image when the installer finishes. If you already installed the ZIP, you can keep it and skip the installer. Both contain the same plug-in.
-
-The [install and plug-in tests](https://github.com/sunhithsunder/Tine/actions/runs/49146843114) passed on Apple Silicon and Intel. This Mac test build hasn’t been notarized and the installer is unsigned, so macOS may block it. I haven’t verified it inside Live 12 yet.
-
-### In Live
-
-Open Live again. Under **Settings → Plug-Ins**, turn on **Use VST3 Plug-In System Folder** and click **Rescan**. Search for Tine in the browser.
-
-If you’re working with an audio loop, drop Tine straight onto the track. On a MIDI track, put it **after Drum Rack or Simpler**. If you only want to tune the kick, put it after the instrument on that pad’s chain.
-
-## Where I’d start
-
 Say the song’s in D minor and you like the kick, but the low end sounds off against the bass. Loop the two together, pick **D**, choose **Root** and turn **Tuning** all the way up. Click **Active** to compare it with the original. If you like the original pitch bend better, ease the tuning back until the tail sits right.
 
 For a whole kit, I’d start with **Minor** and about **70%** tuning. That gives the toms room to play different notes. In the screenshot above, the kick is ringing at 52 Hz, just below A. Tine moves it up to A because that’s the closest note in D minor.
