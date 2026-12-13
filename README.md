@@ -4,7 +4,7 @@
 
 Tine listens for drum hits and moves their pitched resonances toward a key or scale you choose. Use it on a single 808, a rack of toms or a stereo drum loop. It keeps the original samples and MIDI mapping intact.
 
-**[Download Tine for Windows](Tine-1.0-Windows-x64.zip?raw=true)** · [Hear the before-and-after demo](Listen.wav?raw=true) · [Read the test results](Checks.txt)
+**[Download the Windows installer (.exe)](Tine-Setup-1.0-x64.exe?raw=true)** · [Hear the before-and-after demo](Listen.wav?raw=true) · [Read the test results](Checks.txt)
 
 ![Tine showing a kick detected at 52 Hz and shifted toward A in D minor](Tine.png)
 
@@ -14,12 +14,16 @@ The [eight-second demo](Listen.wav) plays the same two bars twice. The first fou
 
 ## Install in Ableton Live 12
 
-1. Close Live. Download [Tine-1.0-Windows-x64.zip](Tine-1.0-Windows-x64.zip?raw=true) and choose **Extract All** in Windows. The ZIP contains the compiled plug-in. You can skip the build steps below.
-2. Choose **one** installation method.
-   - **Installer** — Right-click `Install-Tine.cmd` and select **Run as administrator**. The [script](Install-Tine.cmd) copies the plug-in, verifies the copy and stops if Tine already exists.
-   - **Manual** — Open the extracted `VST3` directory. Copy the entire **Tine.vst3 folder** into `C:\Program Files\Common Files\VST3\`. Keep the inner `Contents` and `x86_64-win` folders intact.
-3. Open Live and go to **Settings → Plug-Ins**. Turn on **Use VST3 Plug-In System Folder**, then click **Rescan**.
-4. Search for **Tine** or **Tine Audio** under **Plug-Ins** in Live's browser.
+1. Close Live and any other audio hosts. [Download Tine-Setup-1.0-x64.exe](Tine-Setup-1.0-x64.exe?raw=true). This single file includes the plug-in.
+2. Double-click the EXE, choose **Install** and approve the Windows administrator prompt. Setup installs Tine for all users and verifies the installed file.
+3. When you see **Tine is installed**, click **Done**. Open Live and go to **Settings → Plug-Ins**.
+4. Enable **Use VST3 Plug-In System Folder**, click **Rescan**, then search for **Tine** under **Plug-Ins**.
+
+The installer is unsigned, so Windows may show an unknown publisher warning. The SHA-256 for the installer in this repository is `9444bec77052eeaf512346228a07ae6b45bc9aeafa2eb000a6dd45a76e27cc6f`.
+
+**Already installed?** If setup finds the same version, close the window to keep it. To uninstall, close Live, run the same EXE again, click **Remove** and confirm. Setup leaves other builds and unrelated files alone.
+
+**Manual installation** — If you prefer to copy the plug-in yourself, extract [the original Windows ZIP](Tine-1.0-Windows-x64.zip?raw=true). Copy the entire `VST3\Tine.vst3` folder into `C:\Program Files\Common Files\VST3\`, then follow steps 3 and 4 above. Only install one copy.
 
 ## Tune your first track
 
@@ -64,8 +68,6 @@ For a song in **D minor**, try this first.
 | A low tom reads as a kick | The drum label is an estimate. Tuning follows the measured resonance. Use a separate pad chain for precise control. |
 | Fast rolls or layered drums sound uneven | Reduce Tuning or Sensitivity. Tine tracks up to six resonances around 25–900 Hz. It cannot isolate every drum in a mixed recording or identify drum-machine models. |
 
-To uninstall, close Live and remove only `C:\Program Files\Common Files\VST3\Tine.vst3`.
-
 ## Build and test
 
 Install Visual Studio 2022 with **Desktop development with C++** and the Windows SDK. From an **x64 Native Tools Command Prompt**, open the repository root and run
@@ -75,6 +77,8 @@ Source\build.cmd
 ```
 
 The script compiles [the VST3 module](Source/tine.cpp) to `Source\build\Tine.vst3` and runs [the test host](Source/check.cpp). The audio engine lives in [engine.h](Source/engine.h) and the native Windows editor in [editor.h](Source/editor.h).
+
+To build the single-file installer from the repository, run `Source\Setup\build.cmd` in the same prompt. It embeds the bundled VST3 from `VST3\Tine.vst3\Contents\x86_64-win\Tine.vst3` and writes the EXE to `Source\build`. To package a new local build, replace that bundled binary first. The [setup tests](Source/Setup/test.h) compare the embedded bytes and check install, reinstall, removal, locked files and conflicting versions in a temporary folder. They do not install anything into Program Files.
 
 The [test log](Checks.txt) covers all 12 roots, mono and stereo signals, simultaneous tones, bypass, parameter recall and editor controls. The compiled module also processed 80 local 606, 707, 808 and 909 one-shots. The commercial samples are excluded. [demo.cpp](Source/demo.cpp) synthesizes the included demo.
 

@@ -9,7 +9,12 @@ Both halves use the same gain. The demo was synthesized for this release.
 
 INSTALL IN LIVE 12
 
-1. Close Live and extract the entire ZIP. Choose one installation method.
+Close Live. Download Tine-Setup-1.0-x64.exe from the repository, open it
+and click Install. Approve the Windows administrator request. The EXE is
+unsigned and contains the plug-in. Once installed, skip to step 2.
+To remove the plug-in later, open the same EXE and choose Remove.
+
+1. If using the original ZIP instead, extract it and choose one method.
    Automatic     Right-click Install-Tine.cmd and run as administrator.
    Manual        Copy the entire Tine.vst3 folder inside VST3 into
                  C:\Program Files\Common Files\VST3\
