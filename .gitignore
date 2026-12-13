@@ -1,0 +1,10 @@
+/Source/build/
+.vs/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.user
+Thumbs.db
+.DS_Store
