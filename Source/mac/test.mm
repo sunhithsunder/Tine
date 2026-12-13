@@ -1,9 +1,20 @@
 #include <initializer_list>
+#include <cstdio>
+#include <csignal>
+#include <unistd.h>
+#include <execinfo.h>
+static void onCrash(int reason){
+ void* frames[48];
+ int count=backtrace(frames,48);
+ backtrace_symbols_fd(frames,count,STDERR_FILENO);
+ _exit(128+reason);
+}
 #import <AppKit/AppKit.h>
 int runTineTests();
 int main(){
  @autoreleasepool {
-  [NSApplication sharedApplication];
+  setbuf(stdout,nullptr);signal(SIGSEGV,onCrash);signal(SIGBUS,onCrash);
+  [NSApplication sharedApplication];puts("AppKit initialized.");
   return runTineTests();
  }
 }
@@ -25,7 +36,7 @@ bool testPanel(void* raw){
   NSData* png=[bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
   return png.length>2000&&[png writeToFile:@"Tine-mac.png" atomically:YES];
  };
- if(!render())return false;
+ puts("Rendering panel.");if(!render())return false;
  auto click=[&](int x,int y){
   NSPoint xy=[panel convertPoint:NSMakePoint(x,y) toView:nil];
   for(auto kind:{NSEventTypeLeftMouseDown,NSEventTypeLeftMouseUp}){
@@ -34,7 +45,7 @@ bool testPanel(void* raw){
    if(kind==NSEventTypeLeftMouseDown)[panel mouseDown:e];else [panel mouseUp:e];
   }
  };
- click(91,279);click(549,28);click(754,32);click(754,32);
+ puts("Clicking controls.");click(91,279);click(549,28);click(754,32);click(754,32);
  return true;
 }
 void removeParent(void* raw){

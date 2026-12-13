@@ -35,14 +35,17 @@ struct Host{
 Factory* factory;Component* c;Processor* p;Controller* ctrl;
  Host(){
 #ifdef __APPLE__
-  auto path=CFURLCreateWithFileSystemPath(nullptr,CFSTR("Tine.vst3"),kCFURLPOSIXPathStyle,true);
+  char absolute[4096];CHECK(realpath("Tine.vst3",absolute));
+  auto path=CFURLCreateFromFileSystemRepresentation(nullptr,(const UInt8*)absolute,strlen(absolute),true);
+  CHECK(path);
   module=CFBundleCreate(nullptr,path);CFRelease(path);CHECK(module);
+  puts("Opening VST3 bundle.");
   dll=dlopen("./Tine.vst3/Contents/MacOS/Tine",RTLD_NOW|RTLD_LOCAL);
   if(!dll)puts(dlerror());CHECK(dll);
   auto enter=(bool(*)(void*))dlsym(dll,"bundleEntry");CHECK(enter&&enter(module));
   auto get=(Factory*(*)())dlsym(dll,"GetPluginFactory");CHECK(get);
   const unsigned char expected[]={0x9d,0xa0,0x19,0x0c,0x43,0x76,0x46,0xa7,0x84,0x98,0x27,0x02,0xcb,0x84,0x1b,0x53};
-  CHECK(eq(expected,classId));
+  CHECK(eq(expected,classId));puts("Loading the factory.");
 #else
   dll=LoadLibraryW(L".\\Tine.vst3");CHECK(dll);
   auto get=(Factory*(*)())GetProcAddress(dll,"GetPluginFactory");CHECK(get);
