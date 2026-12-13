@@ -19,10 +19,13 @@ codesign --force --sign - --timestamp=none "$bundle"
 lipo -verify_arch arm64 x86_64 "$binary"
 codesign --verify --strict --all-architectures --verbose=2 "$bundle"
 lipo -info "$binary"
-bash mac/test.sh "$work"
 # Publish the complete bundle in one archive so macOS permissions survive transport.
 ditto -c -k --keepParent --norsrc "$bundle" "$out/Tine-macOS-universal.zip"
-cp "$work/Tine-mac.png" "$out/Tine-mac.png"
+mkdir "$work/unpacked"
+ditto -x -k "$out/Tine-macOS-universal.zip" "$work/unpacked"
+cmp "$binary" "$work/unpacked/Tine.vst3/Contents/MacOS/Tine"
+bash mac/test.sh "$work/unpacked"
+cp "$work/unpacked/Tine-mac.png" "$out/Tine-mac.png"
 cd "$out"
 shasum -a 256 Tine-macOS-universal.zip > SHA256SUMS
 cat SHA256SUMS
