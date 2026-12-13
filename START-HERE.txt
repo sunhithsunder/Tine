@@ -1,0 +1,94 @@
+TINE     /     DRUM TUNER                                  1.0.0
+Windows x64  •  VST3 audio effect  •  Mono or stereo
+
+LISTEN FIRST
+
+Open Listen.wav. The first four seconds are the original drum loop.
+The last four are the same loop processed through Tine in D, Root + 5th.
+Both halves use the same gain. The demo was synthesized for this release.
+
+INSTALL IN LIVE 12
+
+1. Close Live and extract the entire ZIP. Choose one installation method.
+   Automatic     Right-click Install-Tine.cmd and run as administrator.
+   Manual        Copy the entire Tine.vst3 folder inside VST3 into
+                 C:\Program Files\Common Files\VST3\
+   Keep Contents and x86_64-win inside the folder. Use one copy only.
+   This is an unsigned local build. You can read the installer in a text
+   editor. It makes a folder, copies the binary and compares both files.
+
+2. In Live, open Settings > Plug-Ins. Enable Use VST3 Plug-In System
+   Folder and rescan. Search the Plug-Ins browser for Tine or Tine Audio.
+   To uninstall, close Live and remove only the installed Tine.vst3 folder.
+
+3. On audio tracks, drop Tine directly on the drum track.
+   On MIDI tracks, place it after Drum Rack, Simpler or the drum instrument.
+   For independent control of a snare, kick or tom, put an instance after
+   the instrument in its own pad chain. Tine processes incoming audio.
+   The original MIDI notes, pad assignments and sample files stay intact.
+
+STARTING POINTS
+
+Long kick or 808       Pick the song key, Root, 100% Tuning.
+Acoustic toms          Minor or Major, 70–90% Tuning.
+Full drum loop         Root + 5th, 60–80% Tuning, 45% Sensitivity.
+                       Start with Output at -3 dB and check the peak meter.
+
+Click any of the twelve notes. Small bars mark other notes in the scale.
+Root chooses the closest octave of your key. Root + 5th adds the perfect
+fifth. Minor is natural minor. Chromatic allows every semitone, so the
+root choice has no effect in that mode. Reference pitch is A = 440 Hz.
+The editor uses Live's octave labels, with MIDI note 60 displayed as C3.
+
+The waveform marks detected attacks. The label estimates the dominant
+hit. Detected shows the measured pitch and Target shows the full tuning
+destination. Shift is the requested movement in cents after Tuning is
+applied. The display can hold a measurement as a hit decays. A dash means
+there is no reliable pitch to display. The meter shows output peaks.
+
+Tuning changes how far each resonance moves. At 0% it stays in place.
+Sensitivity raises or lowers the detection threshold for soft hits and
+secondary resonances. Lower it when ambience or bleed causes false hits.
+Output adjusts level. Retuning may raise peaks. There is no limiter.
+Shift-drag for fine changes and double-click faders to reset them.
+Click Active to bypass. Parameters are automatable and saved with the set.
+
+WHAT TO EXPECT
+
+The engine marks onsets and follows up to six dominant resonances from
+about 25 to 900 Hz. It tunes stable tonal energy and keeps the residual
+signal, including most attack noise and cymbal wash. It does not identify
+drum-machine models, separate stems or force broadband noise onto a note.
+Fast rolls, pitch dives, ringing metal and overlapping notes can confuse
+the detector. Low toms can read as kicks, and dark snares as toms. The
+sound label has no effect on which note is selected. For dense material,
+use separate pad chains and compare with bypass before committing.
+
+Latency is about 44 ms at common rates. Leave Live's Delay Compensation
+on when mixing. For live pad playing, remove Tine while tracking and
+add it back for playback. Internal bypass retains the delay for A/B.
+
+TESTS AND SOURCE
+
+A local VST3 test host verified the compiled module, editor, parameter
+automation, state round trips, mono/stereo processing and pitch tests.
+See Checks.txt. The Ableton standalone scanner failed to launch on this
+machine with Windows error 623 before inspecting the file. Loading in
+Live 12 Suite remains unverified.
+
+The compiled module also processed 80 locally installed drum one-shots
+from 606, 707, 808 and 909 families. The samples are not distributed.
+For a C root, a 606 kick measured roughly 50.25 Hz before and 65.50 Hz
+after correction. An 808 snare measured 177.25 Hz before and 130.75 Hz
+after. These are dominant spectral peaks over 60–225 ms on a 0.25 Hz
+grid. Short hits and pitch sweeps do not always settle on the target.
+
+To rebuild, run Source\build.cmd from a Visual Studio 2022 x64 Native
+Tools prompt with the Windows SDK and C++ tooling. The command builds
+the module inside Source\build and runs check.exe. The native editor
+uses GDI+, Bahnschrift and Cascadia Mono with system font fallbacks.
+No sample libraries or separate runtime downloads are required.
+
+Live setup reference
+https://help.ableton.com/hc/en-us/articles/209071729-Using-VST-plug-ins-on-Windows
+https://www.ableton.com/en/manual/working-with-instruments-and-effects/

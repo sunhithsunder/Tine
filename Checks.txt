@@ -1,0 +1,27 @@
+Tine  1.0.0  Fx|Pitch Shift
+Parameter names, automation, state restore and malformed state rejection passed.
+44100 Hz / 1936 frames / 43.90 ms: simultaneous 55 -> 65.41 and 176 -> 130.81 Hz, target amplitudes 0.420 and 0.220
+48000 Hz / 2112 frames / 44.00 ms: simultaneous 55 -> 65.41 and 176 -> 130.81 Hz, target amplitudes 0.420 and 0.220
+96000 Hz / 4224 frames / 44.00 ms: simultaneous 55 -> 65.41 and 176 -> 130.81 Hz, target amplitudes 0.420 and 0.220
+192000 Hz / 8448 frames / 44.00 ms: simultaneous 55 -> 65.41 and 176 -> 130.81 Hz, target amplitudes 0.420 and 0.220
+Sample-exact delayed mono 64-bit bypass passed.
+Root C: 65.41 Hz amplitude 0.500
+Root C#: 69.30 Hz amplitude 0.500
+Root D: 73.42 Hz amplitude 0.500
+Root D#: 77.78 Hz amplitude 0.500
+Root E: 41.20 Hz amplitude 0.499
+Root F: 43.65 Hz amplitude 0.502
+Root F#: 46.25 Hz amplitude 0.502
+Root G: 49.00 Hz amplitude 0.501
+Root G#: 51.91 Hz amplitude 0.499
+Root A: 55.00 Hz amplitude 0.498
+Root A#: 58.27 Hz amplitude 0.499
+Root B: 61.74 Hz amplitude 0.501
+Outputs 49, 55, F, G and unchanged 182 Hz: 0.0317 0.4386 0.2386 0.0006 0.0141
+D minor on one channel: concurrent 52 and 182 Hz corrected to A and F, 6102 Hz retained.
+Zero tuning null test passed.
+Editor attachment, draw, key, fader, bypass, scaling and removal passed.
+Passed.
+
+SHA-256 of compiled binary
+272f9fb733645357bdf7e535f747eeaef20e1f1ad16c5152335a2aff00c7ac94
