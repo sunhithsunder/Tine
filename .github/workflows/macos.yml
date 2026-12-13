@@ -1,0 +1,53 @@
+name: Tine macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-universal, main]
+    paths: ['Source/**', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  universal:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build both slices and test on Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          bash Source/mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tine-arm64-test
+          path: Source/build/mac/Tine-mac.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tine-macOS-universal
+          if-no-files-found: error
+          path: |
+            Source/build/mac/Tine-macOS-universal.zip
+            Source/build/mac/SHA256SUMS
+  intel:
+    needs: universal
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tine-macOS-universal
+          path: incoming
+      - name: Test the same archive on an Intel Mac
+        run: |
+          test "$(uname -m)" = x86_64
+          (cd incoming && shasum -a 256 -c SHA256SUMS)
+          ditto -x -k incoming/Tine-macOS-universal.zip incoming
+          bash Source/mac/test.sh "$PWD/incoming"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tine-x86_64-test
+          path: incoming/Tine-mac.png

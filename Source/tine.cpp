@@ -1,14 +1,43 @@
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
+#ifdef _WIN32
 #include <windows.h>
+#endif
+#include <cstdlib>
+#include <cctype>
 #include "abi.h"
 #include "engine.h"
 #include <new>
-static void wide(W* dest,const char* src,int len=128){while(--len>0&&*src)*dest++=*src++;*dest=0;}
+template<class Char> static void wide(Char* dest,const char* src,int len=128){while(--len>0&&*src)*dest++=*src++;*dest=0;}
+#ifdef _WIN32
 static HINSTANCE instance;
 BOOL WINAPI DllMain(HINSTANCE h,DWORD why,LPVOID){if(why==DLL_PROCESS_ATTACH)instance=h;return TRUE;}
+#endif
+static bool sameText(const W* a,const W* b){
+ for(int i=0;i<128;++i){
+  if(a[i]>127||b[i]>127||std::tolower(a[i])!=std::tolower(b[i]))return false;
+  if(!a[i])return true;
+ }
+ return false;
+}
+// Flush subnormal samples while processing and restore the host FP environment.
+struct AudioFP {
+#if defined(__aarch64__)
+ uint64_t saved;
+ AudioFP(){
+  __asm__ volatile("mrs %0, fpcr":"=r"(saved));
+  uint64_t value=saved|(1ULL<<24);
+  __asm__ volatile("msr fpcr, %0"::"r"(value):"memory");
+ }
+ ~AudioFP(){__asm__ volatile("msr fpcr, %0"::"r"(saved):"memory");}
+#else
+ U saved=_mm_getcsr();
+ AudioFP(){_mm_setcsr(saved|0x8040);}
+ ~AudioFP(){_mm_setcsr(saved);}
+#endif
+};
 struct Plugin:Component,Processor,Controller{
- long refs=1;Handler* host=nullptr;Engine dsp;
+ std::atomic<U> refs{1};Handler* host=nullptr;Engine dsp;
  std::atomic<double> p[Count];Mask layout=3;
  Plugin(){for(int i=0;i<Count;i++)p[i]=norm(i,spec[i].init);}
  ~Plugin(){handler(nullptr);}
@@ -19,8 +48,8 @@ struct Plugin:Component,Processor,Controller{
   if(eq(id,ctrlId))*obj=static_cast<Controller*>(this);
   if(!*obj)return missing;addRef();return ok;
  }
- U addRef()override{return InterlockedIncrement(&refs);}
- U release()override{U r=InterlockedDecrement(&refs);if(!r)delete this;return r;}
+ U addRef()override{return ++refs;}
+ U release()override{U r=--refs;if(!r)delete this;return r;}
  I init(Unknown*)override{return ok;}
  I terminate()override{handler(nullptr);return ok;}
  I controllerId(void*)override{return no;}
@@ -76,7 +105,7 @@ struct Plugin:Component,Processor,Controller{
    if(q->count()>0&&!q->point(q->count()-1,off,v))set(q->param(),v);
   }
   if(d.n<=0||!d.out||d.no<1||!d.out->f||d.out->channels<1)return ok;
-  U flags=_mm_getcsr();_mm_setcsr(flags|0x8040);
+  AudioFP fp;
   auto s=snapshot();auto& out=d.out[0];out.silent=0;
   Buffers* in=d.ni>0&&d.in&&d.in->channels&&d.in->f?d.in:nullptr;
   double peak=0;
@@ -94,7 +123,7 @@ struct Plugin:Component,Processor,Controller{
    else{out.f[0][i]=float(l);if(out.channels>1)out.f[1][i]=float(r);}
   }
   dsp.meters.out=float(max(peak,dsp.meters.out.load()*exp(-d.n/(.22*dsp.rate))));
-  _mm_setcsr(flags);return ok;
+  return ok;
  }
  I params()override{return Count;}
  I paramInfo(I i,ParamInfo& a)override{
@@ -107,15 +136,18 @@ struct Plugin:Component,Processor,Controller{
   double x=value(i,v);int j=int(x);
   if(i==Key||i==Scale)wide(buf,i==Key?notes[j]:scales[j]);
   else if(i==Bypass||i==Custom)wide(buf,j?"On":"Off");
-  else swprintf(buf,128,i==Trim?L"%+.1f":L"%.0f",x);return ok;
+  else {char text[48];snprintf(text,sizeof text,i==Trim?"%+.1f":"%.0f",x);wide(buf,text);}
+  return ok;
  }
  I fromString(U i,W* buf,double& v)override{
   if(i>=Count||!buf)return invalid;
   if(spec[i].steps&&i!=Degrees){
    for(int k=0;k<=spec[i].steps;k++){W str[128];asString(i,norm(i,k),str);
-    if(!_wcsicmp(buf,str)){v=norm(i,k);return ok;}}return no;
+    if(sameText(buf,str)){v=norm(i,k);return ok;}}return no;
   }
-  W* end;double x=wcstod(buf,&end);if(end==buf||!isfinite(x))return no;v=norm(i,x);return ok;
+  char text[129]{};
+  for(int j=0;j<128&&buf[j]&&buf[j]<128;j++)text[j]=char(buf[j]);
+  char* end;double x=strtod(text,&end);if(end==text||!std::isfinite(x))return no;v=norm(i,x);return ok;
  }
  double plain(U i,double v)override{return i<Count?value(i,v):0;}
  double normalized(U i,double v)override{return i<Count?norm(i,v):0;}
@@ -128,6 +160,8 @@ struct Plugin:Component,Processor,Controller{
 };
 #ifdef NO_EDITOR
 View* Plugin::view(const char*){return nullptr;}
+#elif defined(__APPLE__)
+#include "mac/editor.h"
 #else
 #include "editor.h"
 #endif
