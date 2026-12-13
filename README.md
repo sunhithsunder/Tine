@@ -2,7 +2,7 @@
 
 [Download Tine for Windows x64](https://github.com/sunhithsunder/Tine/releases/latest/download/tine.exe)
 
-[Download the Mac test build for Apple Silicon and Intel](https://github.com/sunhithsunder/Tine/raw/main/VST3/macOS/Tine-macOS-universal.zip) · [Mac install guide](MACOS.md)
+[Download Tine.dmg for Apple Silicon and Intel](https://github.com/sunhithsunder/Tine/raw/main/VST3/macOS/Tine.dmg) · [Mac install guide](MACOS.md)
 
 ![Tine bringing a 52 Hz hit up to A in D minor](Tine.png)
 
@@ -18,7 +18,9 @@ If you used the Kit page in 1.1, bounce any parts you want to keep before updati
 
 ### Mac
 
-Quit Live, unzip the Mac download and drag `Tine.vst3` into `~/Library/Audio/Plug-Ins/VST3/`. Both Mac architectures passed the [native host tests](https://github.com/sunhithsunder/Tine/actions/runs/49145524719). The test build is ad hoc signed and hasn’t been notarized, so macOS may block it. It hasn’t been tested inside Live 12 yet.
+Quit Live, open `Tine.dmg` and double-click **Install Tine.pkg**. Eject the disk image when the installer finishes. If you already installed the ZIP, you can keep it and skip the installer. Both contain the same plug-in.
+
+The [install and plug-in tests](https://github.com/sunhithsunder/Tine/actions/runs/49146843114) passed on Apple Silicon and Intel. This Mac test build hasn’t been notarized and the installer is unsigned, so macOS may block it. I haven’t verified it inside Live 12 yet.
 
 ### In Live
 

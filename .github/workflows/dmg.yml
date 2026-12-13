@@ -1,8 +1,5 @@
 name: Tine disk image
 on:
-  push:
-    branches: [macos-dmg]
-    paths: ['Source/mac/*.sh', '.github/workflows/dmg.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +17,6 @@ jobs:
         run: |
           set -eu
           test "$(uname -m)" = arm64
-          echo '9a1af7f40452156158c3af26a632aa693bfb6d53f31280735e598925848bd3eb  VST3/macOS/Tine-macOS-universal.zip' | shasum -a 256 -c -
           bash Source/mac/dmg.sh
           bash Source/mac/test-dmg.sh "$PWD/Source/build/mac/Tine.dmg"
       - uses: actions/upload-artifact@v6
@@ -50,22 +46,3 @@ jobs:
           test "$(uname -m)" = x86_64
           (cd incoming && shasum -a 256 -c Tine.dmg.sha256)
           bash Source/mac/test-dmg.sh "$PWD/incoming/Tine.dmg"
-  stage:
-    if: github.ref == 'refs/heads/macos-dmg' && github.event_name == 'push'
-    needs: intel
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: Tine-universal-dmg
-      - name: Stage the verified image for review
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          sha256sum -c Tine.dmg.sha256
-          sha256sum Tine.dmg
-          base64 -w 0 Tine.dmg | jq -Rs '{content: ., encoding: "base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --method POST --input - --jq .sha
