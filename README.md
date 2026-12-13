@@ -1,85 +1,52 @@
 # Tine
 
-**Drum tuning for Windows x64 · VST3 audio effect · Version 1.0.0**
+I wanted to be able to drop a drum loop into Ableton, pick the key of the song and hear how it’d sound without tuning every sample by hand. That’s what Tine does. It’s a VST3 effect for Windows.
 
-Tine listens for drum hits and moves their pitched resonances toward a key or scale you choose. Use it on a single 808, a rack of toms or a stereo drum loop. It keeps the original samples and MIDI mapping intact.
+[Download Tine 1.0 for Windows x64](Tine-Setup-1.0-x64.exe?raw=true)
 
-**[Download the Windows installer (.exe)](Tine-Setup-1.0-x64.exe?raw=true)** · [Hear the before-and-after demo](Listen.wav?raw=true) · [Read the test results](Checks.txt)
+[Listen to the same loop twice](Listen.wav?raw=true). Tine comes in at **0:04**. Listen to the tail of the kick. With **Root + 5th** selected in the key of D, the drums can land on either D or A.
 
-![Tine showing a kick detected at 52 Hz and shifted toward A in D minor](Tine.png)
+![Tine tuning a 52 Hz kick up to A in D minor](Tine.png)
 
-The [eight-second demo](Listen.wav) plays the same two bars twice. The first four seconds are dry. The next four use **D · Root + 5th** at the same gain.
+## Getting it running in Live 12
 
-> **Compatibility** — This unsigned build passed the included Windows VST3 test host. Ableton's scanner failed to start with Windows error 623 on the test machine, so loading inside Live 12 Suite is still unverified. Tine adds about **44 ms** of latency.
+This build passed the [standalone tests](Checks.txt). I haven’t verified it in Live 12 Suite yet because Ableton’s scanner stopped with Windows error 623 before it could check Tine.
 
-## Install in Ableton Live 12
+Close Live, open the installer and click **Install**. Windows will ask for administrator access and may show “Unknown publisher” because the installer is unsigned.
 
-1. Close Live and any other audio hosts. [Download Tine-Setup-1.0-x64.exe](Tine-Setup-1.0-x64.exe?raw=true). This single file includes the plug-in.
-2. Double-click the EXE, choose **Install** and approve the Windows administrator prompt. Setup installs Tine for all users and verifies the installed file.
-3. When you see **Tine is installed**, click **Done**. Open Live and go to **Settings → Plug-Ins**.
-4. Enable **Use VST3 Plug-In System Folder**, click **Rescan**, then search for **Tine** under **Plug-Ins**.
+Open Live again. Under **Settings → Plug-Ins**, turn on **Use VST3 Plug-In System Folder** and click **Rescan**. Search for Tine in the browser.
 
-The installer is unsigned, so Windows may show an unknown publisher warning. The SHA-256 for the installer in this repository is `9444bec77052eeaf512346228a07ae6b45bc9aeafa2eb000a6dd45a76e27cc6f`.
+If you’re working with an audio loop, drop Tine straight onto the track. On a MIDI track, put it **after Drum Rack or Simpler**. If you only want to tune the kick, put it after the instrument on that pad’s chain.
 
-**Already installed?** If setup finds the same version, close the window to keep it. To uninstall, close Live, run the same EXE again, click **Remove** and confirm. Setup leaves other builds and unrelated files alone.
+## Where I’d start
 
-**Manual installation** — If you prefer to copy the plug-in yourself, extract [the original Windows ZIP](Tine-1.0-Windows-x64.zip?raw=true). Copy the entire `VST3\Tine.vst3` folder into `C:\Program Files\Common Files\VST3\`, then follow steps 3 and 4 above. Only install one copy.
+Say the song’s in D minor and you like the kick, but the low end sounds off against the bass. Loop the two together, pick **D**, choose **Root** and turn **Tuning** all the way up. Click **Active** to compare it with the original. If you like the original pitch bend better, ease the tuning back until the tail sits right.
 
-## Tune your first track
+For a whole kit, I’d start with **Minor** and about **70%** tuning. That gives the toms room to play different notes. In the screenshot above, the kick is ringing at 52 Hz, just below A. Tine moves it up to A because that’s the closest note in D minor.
 
-| Source | Where to put Tine |
-| --- | --- |
-| Audio clip or drum loop | Drag Tine onto the audio track. Try it before reverb and delay. |
-| MIDI drum track | Place Tine **after** Drum Rack, Simpler or another instrument so it receives audio. |
-| One Drum Rack pad | Open the pad's device chain and place Tine directly after its instrument. The other pads stay untouched. |
+If a hi-hat shows a dash, that’s fine. There often isn’t a clear note to tune. If the pitch jumps around during a busy fill, try lowering **Sensitivity**. Tine can follow several notes at once, but it can’t always pull apart drums that hit together.
 
-For a song in **D minor**, try this first.
+If you play pads live, keep in mind that Tine adds about **44 ms** of delay. I’d record the part first and add Tine afterwards. Bypassing Tine keeps the delay.
 
-1. Loop a few bars and select **D** in the note grid.
-2. For a kick that should land on D, select **Root** and set **Tuning** to **100%**. For a full kit, try **Minor** with **70%** tuning to keep more of the pitch differences between drums.
-3. Start with **Output** at **−3 dB**. Watch the peak meter, then match the playback level by ear. Tine has no limiter.
-4. Watch **Detected**, **Target** and **Shift**. Click **Active** to compare with bypass. If the tail sounds unstable, lower **Sensitivity** or process individual pads.
+<details>
+<summary>Manual install, removal and checksum</summary>
 
-### Starting settings
+If you prefer the [ZIP](Tine-1.0-Windows-x64.zip?raw=true), extract it and copy the whole `VST3\Tine.vst3` folder into `C:\Program Files\Common Files\VST3\`. Keep just one copy and rescan in Live.
 
-| Material | Scale | Tuning | Sensitivity |
-| --- | --- | ---: | ---: |
-| Long kick or 808 | Root | 100% | 55% |
-| Toms | Minor or Major | 70–90% | 55% |
-| Mixed drum loop | Root + 5th | 60–80% | 45% |
+To uninstall, close Live, open the same installer again and choose **Remove**.
 
-### Controls and display
+Installer SHA-256  
+`9444bec77052eeaf512346228a07ae6b45bc9aeafa2eb000a6dd45a76e27cc6f`
 
-- **Key** sets the root note. Short bars under notes show the other pitches allowed by the selected scale.
-- **Scale** chooses the closest allowed note. **Root** uses the selected note in any octave. **Root + 5th** adds its perfect fifth. **Minor** uses natural minor. **Major** uses the major scale. **Chromatic** allows all 12 notes regardless of the key.
-- **Tuning** sets how far the resonance moves. At 0% the pitch stays unchanged. At 100% the engine aims for the displayed target.
-- **Sensitivity** controls how readily Tine follows quiet hits and secondary resonances. Raise it for missed soft hits or lower it for bleed.
-- **Output** adjusts gain from −18 to +6 dB. Hold **Shift** while dragging a fader for finer changes. Double-click a fader to reset it.
-- **Hit Monitor** marks attacks on the waveform and estimates the dominant drum type. **Detected** shows the measured pitch, **Target** shows the full destination, and **Shift** shows the requested correction in cents at the current tuning strength. A dash indicates no reliable pitch. Tine uses A = 440 Hz and displays MIDI note 60 as C3.
-- **Active** toggles internal bypass. The controls support host automation and save with the session.
+</details>
 
-## Troubleshooting
+<details>
+<summary>Building from source</summary>
 
-| Symptom | What to try |
-| --- | --- |
-| Tine is missing from Live | Check that the installed file ends in `Tine.vst3\Contents\x86_64-win\Tine.vst3`. Keep only one installed copy. Enable the VST3 system folder and rescan. |
-| Pads feel late | Remove Tine while recording pads and add it back for playback. Internal bypass keeps the delay for comparison. Leave delay compensation enabled when mixing. |
-| A hi-hat shows no note | Broadband noise often has no stable pitch. Tine leaves most cymbal wash and attack noise alone. |
-| A low tom reads as a kick | The drum label is an estimate. Tuning follows the measured resonance. Use a separate pad chain for precise control. |
-| Fast rolls or layered drums sound uneven | Reduce Tuning or Sensitivity. Tine tracks up to six resonances around 25–900 Hz. It cannot isolate every drum in a mixed recording or identify drum-machine models. |
+You’ll need Visual Studio 2022 with Desktop development with C++ and the Windows SDK. Open an x64 Native Tools Command Prompt in the repository root and run `Source\build.cmd`. It builds `Source\build\Tine.vst3` and runs the [test host](Source/check.cpp).
 
-## Build and test
+Start with [engine.h](Source/engine.h) for pitch tracking, [editor.h](Source/editor.h) for the interface or [demo.cpp](Source/demo.cpp) for the drum loop.
 
-Install Visual Studio 2022 with **Desktop development with C++** and the Windows SDK. From an **x64 Native Tools Command Prompt**, open the repository root and run
+To build the installer, run `Source\Setup\build.cmd`. It packages the binary at `VST3\Tine.vst3\Contents\x86_64-win\Tine.vst3`. If you’ve changed the plug-in, copy your new build there first.
 
-```bat
-Source\build.cmd
-```
-
-The script compiles [the VST3 module](Source/tine.cpp) to `Source\build\Tine.vst3` and runs [the test host](Source/check.cpp). The audio engine lives in [engine.h](Source/engine.h) and the native Windows editor in [editor.h](Source/editor.h).
-
-To build the single-file installer from the repository, run `Source\Setup\build.cmd` in the same prompt. It embeds the bundled VST3 from `VST3\Tine.vst3\Contents\x86_64-win\Tine.vst3` and writes the EXE to `Source\build`. To package a new local build, replace that bundled binary first. The [setup tests](Source/Setup/test.h) compare the embedded bytes and check install, reinstall, removal, locked files and conflicting versions in a temporary folder. They do not install anything into Program Files.
-
-The [test log](Checks.txt) covers all 12 roots, mono and stereo signals, simultaneous tones, bypass, parameter recall and editor controls. The compiled module also processed 80 local 606, 707, 808 and 909 one-shots. The commercial samples are excluded. [demo.cpp](Source/demo.cpp) synthesizes the included demo.
-
-[Installation guide](START-HERE.txt) · [Ableton's Windows VST guide](https://help.ableton.com/hc/en-us/articles/209071729-Using-VST-plug-ins-on-Windows) · [Live 12 device chains](https://www.ableton.com/en/manual/working-with-instruments-and-effects/)
+</details>
