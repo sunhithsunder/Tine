@@ -1,99 +1,45 @@
-TINE     /     DRUM TUNER                                  1.0.0
-Windows x64  •  VST3 audio effect  •  Mono or stereo
+Tine 1.1 for Windows x64
+VST3 audio effect
 
-LISTEN FIRST
+Close Live. Open Tine-Setup-1.1-x64.exe and choose Install, or Update
+if you have the original 1.0 build. The installer is unsigned and needs
+administrator access. To uninstall, run the same EXE and choose Remove.
 
-Open Listen.wav. The first four seconds are the original drum loop.
-The last four are the same loop processed through Tine in D, Root + 5th.
-Both halves use the same gain. The demo was synthesized for this release.
+If you downloaded the ZIP, extract it first. Copy the whole Tine.vst3
+folder from VST3 into C:\Program Files\Common Files\VST3\ or run
+Install-Tine.cmd as administrator. Keep just one copy.
 
-INSTALL IN LIVE 12
+In Live 12, open Settings > Plug-Ins. Enable Use VST3 Plug-In System
+Folder, click Rescan and search for Tine. Drop it on an audio track or
+after Drum Rack or Simpler on a MIDI track.
 
-Close Live. Download Tine-Setup-1.0-x64.exe from the repository, open it
-and click Install. Approve the Windows administrator request. The EXE is
-unsigned and contains the plug-in. Once installed, skip to step 2.
-To remove the plug-in later, open the same EXE and choose Remove.
+Try it with a loop
 
-1. If using the original ZIP instead, extract it and choose one method.
-   Automatic     Right-click Install-Tine.cmd and run as administrator.
-   Manual        Copy the entire Tine.vst3 folder inside VST3 into
-                 C:\Program Files\Common Files\VST3\
-   Keep Contents and x86_64-win inside the folder. Use one copy only.
-   This is an unsigned local build. You can read the installer in a text
-   editor. It makes a folder, copies the binary and compares both files.
+Play Listen.wav. Tine comes in at 0:04. To try that setting on your
+own drums, pick D and Root + 5th. For a custom scale, choose Custom and
+click the notes you want to keep. Click the big key to transpose them.
+Use Volume at the top right to match levels when comparing with bypass.
 
-2. In Live, open Settings > Plug-Ins. Enable Use VST3 Plug-In System
-   Folder and rescan. Search the Plug-Ins browser for Tine or Tine Audio.
-   To uninstall, close Live and remove only the installed Tine.vst3 folder.
+Tune one sound
 
-3. On audio tracks, drop Tine directly on the drum track.
-   On MIDI tracks, place it after Drum Rack, Simpler or the drum instrument.
-   For independent control of a snare, kick or tom, put an instance after
-   the instrument in its own pad chain. Tine processes incoming audio.
-   The original MIDI notes, pad assignments and sample files stay intact.
+Open Kit and let the loop play. Pause scan once the hits you want
+appear. Click the play icon to hear a short preview. A question mark
+means the name is a suggestion. Click the name to label it yourself.
+Play the loop again after reopening a project to refresh previews.
 
-STARTING POINTS
+Pick Manual only to hear just your edits. For a pitched drum, choose
+a target note or use Offset and drag left or right to tune by ear.
+Hold Shift for fine adjustments. Double-click the slider to reset it.
+Dry leaves the sound alone. Auto + edits keeps tuning the rest to
+the selected scale. A bright hit with no clear pitch can be shifted
+by ear using its High band slider.
 
-Long kick or 808       Pick the song key, Root, 100% Tuning.
-Acoustic toms          Minor or Major, 70–90% Tuning.
-Full drum loop         Root + 5th, 60–80% Tuning, 45% Sensitivity.
-                       Start with Output at -3 dB and check the peak meter.
+Kit groups up to 16 sounds. Overlapping hits can share a preview,
+similar drums can merge, and changes to high frequencies can affect
+other bright sounds. To isolate a pad, put Tine after its instrument
+inside Drum Rack. Tine adds about 44 ms of delay, even in bypass.
+For live finger drumming, try adding it after recording.
 
-Click any of the twelve notes. Small bars mark other notes in the scale.
-Root chooses the closest octave of your key. Root + 5th adds the perfect
-fifth. Minor is natural minor. Chromatic allows every semitone, so the
-root choice has no effect in that mode. Reference pitch is A = 440 Hz.
-The editor uses Live's octave labels, with MIDI note 60 displayed as C3.
-
-The waveform marks detected attacks. The label estimates the dominant
-hit. Detected shows the measured pitch and Target shows the full tuning
-destination. Shift is the requested movement in cents after Tuning is
-applied. The display can hold a measurement as a hit decays. A dash means
-there is no reliable pitch to display. The meter shows output peaks.
-
-Tuning changes how far each resonance moves. At 0% it stays in place.
-Sensitivity raises or lowers the detection threshold for soft hits and
-secondary resonances. Lower it when ambience or bleed causes false hits.
-Output adjusts level. Retuning may raise peaks. There is no limiter.
-Shift-drag for fine changes and double-click faders to reset them.
-Click Active to bypass. Parameters are automatable and saved with the set.
-
-WHAT TO EXPECT
-
-The engine marks onsets and follows up to six dominant resonances from
-about 25 to 900 Hz. It tunes stable tonal energy and keeps the residual
-signal, including most attack noise and cymbal wash. It does not identify
-drum-machine models, separate stems or force broadband noise onto a note.
-Fast rolls, pitch dives, ringing metal and overlapping notes can confuse
-the detector. Low toms can read as kicks, and dark snares as toms. The
-sound label has no effect on which note is selected. For dense material,
-use separate pad chains and compare with bypass before committing.
-
-Latency is about 44 ms at common rates. Leave Live's Delay Compensation
-on when mixing. For live pad playing, remove Tine while tracking and
-add it back for playback. Internal bypass retains the delay for A/B.
-
-TESTS AND SOURCE
-
-A local VST3 test host verified the compiled module, editor, parameter
-automation, state round trips, mono/stereo processing and pitch tests.
-See Checks.txt. The Ableton standalone scanner failed to launch on this
-machine with Windows error 623 before inspecting the file. Loading in
-Live 12 Suite remains unverified.
-
-The compiled module also processed 80 locally installed drum one-shots
-from 606, 707, 808 and 909 families. The samples are not distributed.
-For a C root, a 606 kick measured roughly 50.25 Hz before and 65.50 Hz
-after correction. An 808 snare measured 177.25 Hz before and 130.75 Hz
-after. These are dominant spectral peaks over 60–225 ms on a 0.25 Hz
-grid. Short hits and pitch sweeps do not always settle on the target.
-
-To rebuild, run Source\build.cmd from a Visual Studio 2022 x64 Native
-Tools prompt with the Windows SDK and C++ tooling. The command builds
-the module inside Source\build and runs check.exe. The native editor
-uses GDI+, Bahnschrift and Cascadia Mono with system font fallbacks.
-No sample libraries or separate runtime downloads are required.
-
-Live setup reference
-https://help.ableton.com/hc/en-us/articles/209071729-Using-VST-plug-ins-on-Windows
-https://www.ableton.com/en/manual/working-with-instruments-and-effects/
+See Checks.txt for the local VST3 test results. Live 12 Suite is
+unverified. The scanner stopped with Windows error 623 before loading
+the plug-in.

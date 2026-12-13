@@ -7,6 +7,9 @@
 #include <cstdio>
 #include <algorithm>
 #include <cstring>
+#include <bcrypt.h>
+#include <memory>
+#pragma comment(lib,"bcrypt.lib")
 
 using Text = std::wstring;
 const BYTE* dataBytes = nullptr;
@@ -40,13 +43,29 @@ struct File {
         }
         return true;
     }
+    bool v10() const {
+        // Sole supported upgrade source, SHA-256 of the shipped 1.0 module.
+        static const BYTE known[32]={0x27,0x2f,0x9f,0xb7,0x33,0x64,0x53,0x57,0xbd,0xf7,0xe5,0x35,0xf7,0x47,0xee,0xae,0xf2,0x0e,0x1f,0x1a,0xd1,0x6c,0x51,0x52,0x33,0x5a,0x2a,0xff,0x00,0xc7,0xac,0x94};
+        BY_HANDLE_FILE_INFORMATION m{};
+        if (!GetFileInformationByHandle(h,&m) || m.nFileSizeHigh || m.nFileSizeLow!=268800 ||
+            (m.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) ||
+            !SetFilePointerEx(h,{},nullptr,FILE_BEGIN)) return false;
+        std::unique_ptr<BYTE[]> b(new(std::nothrow) BYTE[m.nFileSizeLow]);
+        DWORD n=0;BYTE digest[32]{};
+        if (!b || !ReadFile(h,b.get(),m.nFileSizeLow,&n,nullptr)||n!=m.nFileSizeLow)return false;
+        BCRYPT_ALG_HANDLE alg=nullptr;
+        if(BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0)<0)return false;
+        auto result=BCryptHash(alg,nullptr,0,b.get(),n,digest,sizeof(digest));
+        BCryptCloseAlgorithmProvider(alg,0);
+        return result>=0&&!memcmp(digest,known,sizeof(known));
+    }
     bool dispose() const {
         FILE_DISPOSITION_INFO info{TRUE};
         return SetFileInformationByHandle(h,FileDispositionInfo,&info,sizeof(info))!=FALSE;
     }
 };
 
-enum class Status { absent, present, conflict };
+enum class Status { absent, present, conflict, upgrade };
 struct Bundle {
     Text vst,root,contents,platform,file;
     explicit Bundle(const Text& base):vst(base+L"\\VST3"),root(vst+L"\\Tine.vst3"),
@@ -71,15 +90,17 @@ struct Bundle {
         }
         File f(CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
         if(!f.valid()) return GetLastError()==ERROR_FILE_NOT_FOUND ? Status::absent : Status::conflict;
-        return f.matches()?Status::present:Status::conflict;
+        return f.matches()?Status::present:f.v10()?Status::upgrade:Status::conflict;
     }
-    DWORD install() const {
+    DWORD install(bool upgrade=false) const {
         for (const Text* path : {&vst,&root,&contents,&platform}) {
             DWORD err=folder(*path,true);
             if(err) return err;
         }
-        // Create exclusively. A pre-existing file is never opened for writing.
-        File f(CreateFileW(file.c_str(),GENERIC_READ|GENERIC_WRITE|DELETE,0,nullptr,
+        if(upgrade&&inspect()!=Status::upgrade)return ERROR_REVISION_MISMATCH;
+        Text dest=upgrade?file+L".upgrade-"+std::to_wstring(GetCurrentProcessId()):file;
+        {
+        File f(CreateFileW(dest.c_str(),GENERIC_READ|GENERIC_WRITE|DELETE,0,nullptr,
                            CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr));
         if(!f.valid()) return GetLastError();
         DWORD n=0;
@@ -87,6 +108,17 @@ struct Bundle {
             !FlushFileBuffers(f.h)||!f.matches()) {
             f.dispose();
             return ERROR_WRITE_FAULT;
+        }
+        }
+        if(upgrade){
+            DWORD error=ERROR_REVISION_MISMATCH;
+            if(inspect()==Status::upgrade){
+                if(MoveFileExW(dest.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
+                    return ERROR_SUCCESS;
+                error=GetLastError();
+            }
+            DeleteFileW(dest.c_str());
+            return error;
         }
         return ERROR_SUCCESS;
     }
@@ -110,7 +142,7 @@ struct Bundle {
 };
 
 #ifndef TINE_TEST
-DWORD elevated(HWND parent,bool remove) {
+DWORD elevated(HWND parent,bool remove,bool upgrade) {
     wchar_t path[32768]{};
     DWORD length=GetModuleFileNameW(nullptr,path,32768);
     if(!length||length>=32768) return ERROR_BAD_PATHNAME;
@@ -119,7 +151,7 @@ DWORD elevated(HWND parent,bool remove) {
     run.hwnd=parent;
     run.lpVerb=L"runas";
     run.lpFile=path;
-    run.lpParameters=remove?L"--remove":L"--install";
+    run.lpParameters=remove?L"--remove":upgrade?L"--upgrade":L"--install";
     run.nShow=SW_HIDE;
     if(!ShellExecuteExW(&run)) return GetLastError();
     DWORD result=ERROR_GEN_FAILURE;
@@ -164,6 +196,8 @@ struct Window {
             SendDlgItemMessageW(w,id,WM_SETFONT,(WPARAM)(id==201?brand:id==203?title:captionFont),FALSE);
         if(state==Status::absent) {
             show(w,L"Install Tine",L"Close Ableton Live and other audio hosts first. Tine will be available to all users in the system VST3 folder.",L"Install");
+        } else if(state==Status::upgrade) {
+            show(w,L"Update Tine to 1.1",L"Close all audio hosts. Update replaces the verified Tine 1.0 plug-in. Your saved projects keep their original settings.",L"Update");
         } else if(state==Status::present) {
             show(w,L"Tine is already installed",L"This version matches the installed plug-in. Close setup to keep it, or choose Remove to uninstall it.",L"Remove");
         } else {
@@ -179,7 +213,7 @@ struct Window {
         if(remove && MessageBoxW(w,L"Remove this version of Tine from the system VST3 folder?",L"Remove Tine",
                                  MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return;
         busy=true;
-        DWORD err=elevated(w,remove);
+        DWORD err=elevated(w,remove,state==Status::upgrade);
         busy=false;
         if(err==ERROR_CANCELLED) return;
         if(err || (!remove&&bundle.inspect()!=Status::present)) {
@@ -258,6 +292,7 @@ int WINAPI wWinMain(HINSTANCE module,HINSTANCE,LPWSTR cmd,int) {
     }
     Bundle bundle(folder);
     CoTaskMemFree(folder);
+    if(!wcscmp(cmd,L"--upgrade"))return bundle.install(true);
     if(!wcscmp(cmd,L"--install")) return bundle.install();
     if(!wcscmp(cmd,L"--remove")) return bundle.remove();
     if(*cmd) return ERROR_INVALID_PARAMETER;

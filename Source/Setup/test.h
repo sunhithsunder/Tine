@@ -3,7 +3,7 @@
 int main() {
     auto module=GetModuleHandleW(nullptr);
     CHECK(payload(module));
-    auto setup=LoadLibraryExW(L".\\Tine-Setup-1.0-x64.exe",nullptr,LOAD_LIBRARY_AS_DATAFILE);
+    auto setup=LoadLibraryExW(L".\\Tine-Setup-1.1-x64.exe",nullptr,LOAD_LIBRARY_AS_DATAFILE);
     CHECK(setup);
     auto res=FindResourceW(setup,MAKEINTRESOURCEW(100),RT_RCDATA);
     CHECK(res&&SizeofResource(setup,res)==byteCount);
@@ -48,6 +48,7 @@ int main() {
         } else {
             CHECK(bundle.install()!=ERROR_SUCCESS);
             CHECK(bundle.remove()==ERROR_REVISION_MISMATCH);
+            CHECK(bundle.install(true)==ERROR_REVISION_MISMATCH);
             CHECK(bundle.inspect()==Status::conflict);
             CHECK(DeleteFileW(bundle.file.c_str()));
             CHECK(bundle.install()==ERROR_SUCCESS);
@@ -63,6 +64,17 @@ int main() {
             CHECK(RemoveDirectoryW(bundle.root.c_str()));
             puts("Different build and unrelated file preservation passed.");
         }
+    }
+    // Supply the original module as build\Tine-v1.vst3 to exercise migration.
+    if(GetFileAttributesW(L"Tine-v1.vst3")!=INVALID_FILE_ATTRIBUTES){
+        CHECK(bundle.install()==0);
+        CHECK(CopyFileW(L"Tine-v1.vst3",bundle.file.c_str(),FALSE));
+        CHECK(bundle.inspect()==Status::upgrade);
+        CHECK(bundle.install(true)==0);
+        CHECK(bundle.inspect()==Status::present);
+        CHECK(bundle.install(true)==ERROR_REVISION_MISMATCH);
+        CHECK(bundle.remove()==0);
+        puts("Exact 1.0 -> 1.1 upgrade, verification and removal passed.");
     }
     CHECK(RemoveDirectoryW(bundle.vst.c_str()));
     CHECK(RemoveDirectoryW(base.c_str()));

@@ -7,7 +7,6 @@
 static void wide(W* dest,const char* src,int len=128){while(--len>0&&*src)*dest++=*src++;*dest=0;}
 static HINSTANCE instance;
 BOOL WINAPI DllMain(HINSTANCE h,DWORD why,LPVOID){if(why==DLL_PROCESS_ATTACH)instance=h;return TRUE;}
-struct State {U tag=0x31454e54,version=1;double p[Count];};
 struct Plugin:Component,Processor,Controller{
  long refs=1;Handler* host=nullptr;Engine dsp;
  std::atomic<double> p[Count];Mask layout=3;
@@ -35,13 +34,23 @@ struct Plugin:Component,Processor,Controller{
  I activate(I m,I d,I i,Bool)override{return !i&&buses(m,d)?ok:invalid;}
  I active(Bool a)override{if(a)dsp.clear();return ok;}
  I setState(Stream* s)override{
-  State t;I bytes=0;
-  if(!s||s->read(&t,sizeof(t),&bytes)||bytes!=sizeof(t)||t.tag!=State{}.tag||t.version!=1)return no;
+  if(!s)return no;
+  State t{};I bytes=0;
+  if(s->read(&t,sizeof(t),&bytes)!=ok && bytes!=sizeof(LegacyState))return no;
+  if(t.tag!=State{}.tag)return no;
+  if(t.version==1&&bytes==sizeof(LegacyState)){
+   for(int i=6;i<Count;i++)t.p[i]=norm(i,spec[i].init);
+  }else if(t.version!=2||bytes!=sizeof(t))return no;
   for(auto v:t.p)if(!(v>=0&&v<=1))return no;
-  for(int i=0;i<Count;i++)set(i,t.p[i]);return ok;
+  for(auto id:t.rows)if(!Signature::valid(id))return no;
+  dsp.kit.invalidate();
+  for(int i=0;i<Count;i++)set(i,t.p[i]);
+  for(int i=0;i<Slots;i++)dsp.kit.row[i].key=t.rows[i];
+  return ok;
  }
  I getState(Stream* s)override{
   I bytes=0;State t;for(int i=0;i<Count;i++)t.p[i]=get(i);
+  for(int i=0;i<Slots;i++)t.rows[i]=dsp.kit.row[i].key;
   return s&&!s->write(&t,sizeof(t),&bytes)&&bytes==sizeof(t)?ok:no;
  }
  I componentState(Stream* s)override{return setState(s);}
@@ -59,8 +68,15 @@ struct Plugin:Component,Processor,Controller{
  I running(Bool a)override{if(!a)dsp.clear();return ok;}
  U tail()override{return dsp.delay+int(dsp.rate*.06);}
  Settings snapshot(){
-  return {int(value(Key,get(Key))),int(value(Scale,get(Scale))),float(get(Amount)),float(get(Sense)),
+  Settings settings{int(value(Key,get(Key))),int(value(Scale,get(Scale))),float(get(Amount)),float(get(Sense)),
     float(pow(10.,value(Trim,get(Trim))/20)),get(Bypass)>.5};
+  settings.mask=get(Custom)>.5?int(value(Degrees,get(Degrees))):0;
+  settings.hold=get(Hold)>.5;settings.manual=get(Manual)>.5;
+  for(int i=0;i<Slots;i++){
+   auto number=[&](int id){return int(round(value(id,get(id))));};
+   settings.rule[i]={number(route(i)),number(fine(i)),number(tagId(i))};
+  }
+  return settings;
  }
  I process(Data& d)override{
   if(d.automation)for(int i=0,n=d.automation->count();i<n;i++){
@@ -97,12 +113,17 @@ struct Plugin:Component,Processor,Controller{
  I asString(U i,double v,W* buf)override{
   if(i>=Count||!buf||!(v>=0&&v<=1))return invalid;
   double x=value(i,v);int j=int(x);
-  if(i<2||i==Bypass)wide(buf,i==Key?notes[j]:i==Scale?scales[j]:j?"On":"Off");
+  if(i==Key||i==Scale)wide(buf,i==Key?notes[j]:scales[j]);
+  else if(i==Bypass||i==Custom||i==Hold||i==Manual)wide(buf,j?"On":"Off");
+  else if(i>=FirstSlot&&(i-FirstSlot)%3==0){
+   if(j<FirstNote)wide(buf,j==0?"Auto":j==1?"Dry":"Offset");
+   else{int n=j-FirstNote+MinMidi;swprintf(buf,128,L"%hs%d",notes[n%12],n/12-2);}
+  }else if(i>=FirstSlot&&(i-FirstSlot)%3==2)wide(buf,tags[j]);
   else swprintf(buf,128,i==Trim?L"%+.1f":L"%.0f",x);return ok;
  }
  I fromString(U i,W* buf,double& v)override{
   if(i>=Count||!buf)return invalid;
-  if(spec[i].steps){
+  if(spec[i].steps&&i!=Degrees){
    for(int k=0;k<=spec[i].steps;k++){W str[128];asString(i,norm(i,k),str);
     if(!_wcsicmp(buf,str)){v=norm(i,k);return ok;}}return no;
   }

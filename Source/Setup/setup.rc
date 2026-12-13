@@ -3,8 +3,8 @@
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 100 RCDATA "..\\..\\VST3\\Tine.vst3\\Contents\\x86_64-win\\Tine.vst3"
 1 VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
 BEGIN
@@ -14,11 +14,11 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Tine Audio\0"
    VALUE "FileDescription", "Tine Drum Tuner Setup\0"
-   VALUE "FileVersion", "1.0.0\0"
+   VALUE "FileVersion", "1.1.0\0"
    VALUE "InternalName", "TineSetup\0"
-   VALUE "OriginalFilename", "Tine-Setup-1.0-x64.exe\0"
+   VALUE "OriginalFilename", "Tine-Setup-1.1-x64.exe\0"
    VALUE "ProductName", "Tine Drum Tuner\0"
-   VALUE "ProductVersion", "1.0.0\0"
+   VALUE "ProductVersion", "1.1.0\0"
   END
  END
  BLOCK "VarFileInfo"
@@ -33,7 +33,7 @@ CAPTION "Tine Setup"
 FONT 10, "Segoe UI", 400, 0, 1
 BEGIN
  LTEXT "tine", 201, 17, 6, 63, 28, SS_CENTERIMAGE
- RTEXT "DRUM TUNER     /     VST3     /     1.0.0", 202, 80, 6, 228, 28, SS_CENTERIMAGE
+ RTEXT "DRUM TUNER     /     VST3     /     1.1.0", 202, 80, 6, 228, 28, SS_CENTERIMAGE
  LTEXT "", 203, 18, 48, 292, 21, SS_CENTERIMAGE
  LTEXT "", 204, 18, 75, 292, 37
  LTEXT "", 205, 18, 115, 292, 26, SS_NOPREFIX
