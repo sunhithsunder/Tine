@@ -1,7 +1,5 @@
 # Tine
 
-I wanted to be able to drop a drum loop into Ableton, pick the key of the song and hear how it’d sound without tuning every sample by hand. That’s what Tine does. It’s a VST3 effect for Windows.
-
 [Download Tine for Windows x64](https://github.com/sunhithsunder/Tine/releases/latest/download/tine.exe)
 
 [Listen to the same loop twice](Listen.wav?raw=true). Tine comes in at **0:04**. Listen to the tail of the kick. With **Root + 5th** selected in the key of D, the drums can land on either D or A.
