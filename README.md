@@ -2,8 +2,6 @@
 
 [Download Tine for Windows x64](https://github.com/sunhithsunder/Tine/releases/latest/download/tine.exe)
 
-[Listen to the same loop twice](Listen.wav?raw=true). Tine comes in at **0:04**. Listen to the tail of the kick. With **Root + 5th** selected in the key of D, the drums can land on either D or A.
-
 ![Tine bringing a 52 Hz hit up to A in D minor](Tine.png)
 
 ## Getting it running in Live 12
