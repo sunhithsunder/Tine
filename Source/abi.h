@@ -1,16 +1,31 @@
 #pragma once
-// Windows x64 ABI subset for a single-component VST3 plug-in.
+// 64-bit Windows and macOS ABI subset for a single-component VST3 plug-in.
 #include <stdint.h>
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
 #include <wchar.h>
+#if defined(_WIN32)
 #include <intrin.h>
+#elif defined(__x86_64__)
+#include <xmmintrin.h>
+#endif
 typedef int32_t I; typedef uint32_t U; typedef int64_t L; typedef uint64_t Mask;
-typedef unsigned char Bool; typedef wchar_t W;
+typedef unsigned char Bool;
+#if defined(__APPLE__)
+// macOS uses UTF-16 for VST strings and the canonical, big-endian UID layout.
+typedef char16_t W;
+constexpr I ok=0,no=1,missing=-1,invalid=2;
+struct Id {unsigned char bytes[16];};
+#define TINE_WORD(x) ((x)>>24),(((x)>>16)&255),(((x)>>8)&255),((x)&255)
+#define ID(a,b,c,d) {{TINE_WORD(a),TINE_WORD(b),TINE_WORD(c),TINE_WORD(d)}}
+#else
+typedef wchar_t W;
 constexpr I ok=0,no=1,missing=(I)0x80004002,invalid=(I)0x80070057;
 struct Id {U a; unsigned short b,c; unsigned char d[8];};
 #define ID(a,b,c,d) {a,(b)>>16,(b)&65535,{(c)>>24,((c)>>16)&255,((c)>>8)&255,(c)&255,(d)>>24,((d)>>16)&255,((d)>>8)&255,(d)&255}}
+#endif
+static_assert(sizeof(Id)==16 && sizeof(W)==2);
 const Id unknown=ID(0,0,0xc0000000,0x46),
  f1=ID(0x7A4D811C,0x52114A1F,0xAED9D2EE,0x0B43BF9F),
  f2=ID(0x0007B650,0xF24B4C0B,0xA464EDB9,0xF00B2ABB),
@@ -51,12 +66,12 @@ struct Processor:Unknown{
 };
 struct Handler:Unknown{virtual I begin(U)=0;virtual I perform(U,double)=0;virtual I end(U)=0;virtual I restart(I)=0;};
 struct ParamInfo {U id; W title[128],shortName[128],units[128]; I steps;double def;I unit,flags;};
-struct Rect {I left,top,right,bottom;};
+struct VstRect {I left,top,right,bottom;};
 struct View:Unknown{
  virtual I platform(const char*)=0;virtual I attach(void*,const char*)=0;virtual I remove()=0;
  virtual I wheel(float)=0;virtual I keyDown(W,short,short)=0;virtual I keyUp(W,short,short)=0;
- virtual I size(Rect*)=0;virtual I resize(Rect*)=0;virtual I focus(Bool)=0;
- virtual I frame(Unknown*)=0;virtual I canResize()=0;virtual I constrain(Rect*)=0;
+ virtual I size(VstRect*)=0;virtual I resize(VstRect*)=0;virtual I focus(Bool)=0;
+ virtual I frame(Unknown*)=0;virtual I canResize()=0;virtual I constrain(VstRect*)=0;
 };
 struct Controller:Base{
  virtual I componentState(Stream*)=0;virtual I setState(Stream*)=0;virtual I getState(Stream*)=0;
@@ -64,5 +79,5 @@ struct Controller:Base{
  virtual I fromString(U,W*,double&)=0;virtual double plain(U,double)=0;virtual double normalized(U,double)=0;
  virtual double get(U)=0;virtual I set(U,double)=0;virtual I handler(Handler*)=0;virtual View* view(const char*)=0;
 };
-static_assert(sizeof(ParamInfo)==792 && sizeof(BusInfo)==276 && sizeof(Data)==80 && sizeof(Class2)==440,"x64 ABI");
+static_assert(sizeof(ParamInfo)==792 && sizeof(BusInfo)==276 && sizeof(Data)==80 && sizeof(Class2)==440,"64-bit ABI");
 

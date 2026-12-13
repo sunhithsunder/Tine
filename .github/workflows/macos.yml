@@ -1,0 +1,37 @@
+name: Tine macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-universal, main]
+    paths: ['Source/**', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    name: Test ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile, verify and load the packaged VST3
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          bash Source/mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tine-universal-tested-on-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            Source/build/mac/Tine-macOS-universal.zip
+            Source/build/mac/SHA256SUMS
+            Source/build/mac/Tine-mac.png

@@ -1,5 +1,15 @@
 #define NOMINMAX
+#ifdef __APPLE__
+#include <dlfcn.h>
+#include <cstdlib>
+#include <CoreFoundation/CoreFoundation.h>
+void withPanelPool(void (*test)(void*),void* context);
+void* testParent();
+bool testPanel(void* parent);
+void removeParent(void* parent);
+#else
 #include <windows.h>
+#endif
 #include "abi.h"
 #include "engine.h"
 #include <vector>
@@ -18,11 +28,30 @@ struct Automation:Changes,Queue{STUB
  I point(I,I& offset,double& v)override{v=7./11;offset=0;return ok;}
 };
 struct Host{
- HMODULE dll;Factory* factory;Component* c;Processor* p;Controller* ctrl;
+#ifdef __APPLE__
+ void* dll;CFBundleRef module;
+#else
+ HMODULE dll;
+#endif
+Factory* factory;Component* c;Processor* p;Controller* ctrl;
  Host(){
+#ifdef __APPLE__
+  char absolute[4096];CHECK(realpath("Tine.vst3",absolute));
+  auto path=CFURLCreateFromFileSystemRepresentation(nullptr,(const UInt8*)absolute,strlen(absolute),true);
+  CHECK(path);
+  module=CFBundleCreate(nullptr,path);CFRelease(path);CHECK(module);
+  puts("Opening VST3 bundle.");
+  dll=dlopen("./Tine.vst3/Contents/MacOS/Tine",RTLD_NOW|RTLD_LOCAL);
+  if(!dll)puts(dlerror());CHECK(dll);
+  auto enter=(bool(*)(void*))dlsym(dll,"bundleEntry");CHECK(enter&&enter(module));
+  auto get=(Factory*(*)())dlsym(dll,"GetPluginFactory");CHECK(get);
+  const unsigned char expected[]={0x9d,0xa0,0x19,0x0c,0x43,0x76,0x46,0xa7,0x84,0x98,0x27,0x02,0xcb,0x84,0x1b,0x53};
+  CHECK(eq(expected,classId));puts("Loading the factory.");
+#else
   dll=LoadLibraryW(L".\\Tine.vst3");CHECK(dll);
   auto get=(Factory*(*)())GetProcAddress(dll,"GetPluginFactory");CHECK(get);
   CHECK(((bool(*)())GetProcAddress(dll,"InitDll"))());
+#endif
   factory=get();CHECK(factory->count()==1);Class2 info;
   CHECK(!factory->identify2(0,&info));printf("%s  %s  %s\n",info.info.name,info.version,info.sub);
   CHECK(!factory->create(&info.info.id,&compId,(void**)&c));CHECK(!c->init(nullptr));
@@ -30,7 +59,12 @@ struct Host{
  }
  ~Host(){
   ctrl->release();p->release();c->terminate();c->release();factory->release();
+#ifdef __APPLE__
+  auto leave=(bool(*)())dlsym(dll,"bundleExit");CHECK(leave&&leave());
+  dlclose(dll);CFRelease(module);
+#else
   ((bool(*)())GetProcAddress(dll,"ExitDll"))();FreeLibrary(dll);
+#endif
  }
  void params(){
   CHECK(ctrl->params()==Count);Memory m;CHECK(!c->getState(&m));
@@ -55,7 +89,7 @@ struct Host{
    Data d={0,sizeof(T)==8,min(int(a.size())-i,257),1,1,&bus,&bus};CHECK(!p->process(d));
    i+=d.n;
   }
-  for(auto x:a)CHECK(isfinite(x)&&fabs(x)<3);
+  for(auto x:a)CHECK(std::isfinite(x)&&fabs(x)<3);
  }
  void fresh(){
   Memory m;LegacyState t;
@@ -64,7 +98,18 @@ struct Host{
   CHECK(ctrl->get(Custom)==0&&ctrl->params()==8);
  }
  void editor(){
-  View* v=ctrl->view("editor");CHECK(v);Rect r;CHECK(!v->size(&r));
+  View* v=ctrl->view("editor");CHECK(v);VstRect r;CHECK(!v->size(&r));
+#ifdef __APPLE__
+  auto parent=testParent();CHECK(parent);
+  CHECK(!v->platform("NSView")&&v->platform("HWND")==no);
+  CHECK(!v->attach(parent,"NSView"));CHECK(testPanel(parent));
+  CHECK(ctrl->get(Key)==7./11&&abs(ctrl->get(Trim)-.5)<.01);
+  CHECK(ctrl->get(Bypass)==0);
+  VstRect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
+  CHECK(!v->remove()&&!v->attach(parent,"NSView"));CHECK(!v->remove());v->release();
+  removeParent(parent);
+  puts("AppKit editor drawing, gestures, resize and reattachment passed.");
+#else
   HWND parent=CreateWindowExW(0,L"STATIC",L"Test",WS_POPUP,0,0,r.right,r.bottom,nullptr,nullptr,nullptr,nullptr);CHECK(parent);
   CHECK(!v->attach(parent,"HWND"));HWND child=GetWindow(parent,GW_CHILD);CHECK(child);
   HDC dc=CreateCompatibleDC(nullptr);BITMAPINFO info{};auto& bi=info.bmiHeader;
@@ -86,9 +131,10 @@ struct Host{
   ctrl->set(Custom,0);
   ctrl->set(Scale,norm(Scale,1));snap("Pentatonic.bgra");
   puts("Custom note toggle and header volume passed.");
-  Rect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
+  VstRect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
   SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);v->remove();v->release();DestroyWindow(parent);
   puts("Editor attachment, draw, key, fader, bypass, scaling and removal passed.");
+#endif
  }
 };
 double amplitude(const std::vector<float>& a,int fs,double f){
@@ -96,7 +142,11 @@ double amplitude(const std::vector<float>& a,int fs,double f){
  for(int i=fs/4;i<a.size();i++,n++)sum=sum+rot(tau*i*f/fs)*a[i];
  return 2*sqrt(sum.sq())/n;
 }
+#ifdef __APPLE__
+int runTineTests(){
+#else
 int main(){
+#endif
  Host host;host.params();
  for(int fs:{44100,48000,96000,192000}){
   int latency=host.start(fs);
@@ -178,6 +228,12 @@ int main(){
   phase+=tau*(f+85*exp(-t*60))/fs;
   loop[i]=float((step==1||step==5?.28*n*exp(-t*71):(.65*sin(phase)+n*(step%4==2?.52:.12))*exp(-t*(step%4==2?18:12))));
  }
- host.play(loop);host.editor();host.stop();puts("Passed.");return 0;
+ host.play(loop);
+#ifdef __APPLE__
+ withPanelPool([](void* p){static_cast<Host*>(p)->editor();},&host);
+#else
+ host.editor();
+#endif
+ host.stop();puts("Passed.");return 0;
 }
 
