@@ -68,12 +68,12 @@ struct Editor:View {
  I wheel(float)override{return no;}
  I keyDown(W,short,short)override{return no;}
  I keyUp(W,short,short)override{return no;}
- I size(Rect* r)override{if(!r)return invalid;*r={0,0,w,h};return ok;}
- I resize(Rect* r)override{if(!r||r->right<=r->left||r->bottom<=r->top)return invalid;
+ I size(VstRect* r)override{if(!r)return invalid;*r={0,0,w,h};return ok;}
+ I resize(VstRect* r)override{if(!r||r->right<=r->left||r->bottom<=r->top)return invalid;
   w=r->right-r->left;h=r->bottom-r->top;if(win)MoveWindow(win,0,0,w,h,TRUE);return ok;}
  I focus(Bool)override{return ok;}I frame(Unknown*)override{return ok;}
  I canResize()override{return ok;}
- I constrain(Rect* r)override{if(!r)return invalid;int x=clamp(r->right-r->left,675,1688);
+ I constrain(VstRect* r)override{if(!r)return invalid;int x=clamp(r->right-r->left,675,1688);
   r->right=r->left+x;r->bottom=r->top+int(round(x*double(Height)/Width));return ok;}
 #include "layout.h"
 int pickMenu(HMENU menu,int x,int y){

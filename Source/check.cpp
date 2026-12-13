@@ -94,14 +94,14 @@ Factory* factory;Component* c;Processor* p;Controller* ctrl;
   CHECK(ctrl->get(Custom)==0&&ctrl->params()==8);
  }
  void editor(){
-  View* v=ctrl->view("editor");CHECK(v);Rect r;CHECK(!v->size(&r));
+  View* v=ctrl->view("editor");CHECK(v);VstRect r;CHECK(!v->size(&r));
 #ifdef __APPLE__
   auto parent=testParent();CHECK(parent);
   CHECK(!v->platform("NSView")&&v->platform("HWND")==no);
   CHECK(!v->attach(parent,"NSView"));CHECK(testPanel(parent));
   CHECK(ctrl->get(Key)==7./11&&abs(ctrl->get(Trim)-.5)<.01);
   CHECK(ctrl->get(Bypass)==0);
-  Rect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
+  VstRect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
   CHECK(!v->remove()&&!v->attach(parent,"NSView"));CHECK(!v->remove());v->release();
   removeParent(parent);
   puts("AppKit editor drawing, gestures, resize and reattachment passed.");
@@ -127,7 +127,7 @@ Factory* factory;Component* c;Processor* p;Controller* ctrl;
   ctrl->set(Custom,0);
   ctrl->set(Scale,norm(Scale,1));snap("Pentatonic.bgra");
   puts("Custom note toggle and header volume passed.");
-  Rect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
+  VstRect resized{0,0,1100,540};CHECK(!v->constrain(&resized)&&!v->resize(&resized));
   SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);v->remove();v->release();DestroyWindow(parent);
   puts("Editor attachment, draw, key, fader, bypass, scaling and removal passed.");
 #endif

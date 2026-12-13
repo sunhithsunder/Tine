@@ -66,12 +66,12 @@ struct Processor:Unknown{
 };
 struct Handler:Unknown{virtual I begin(U)=0;virtual I perform(U,double)=0;virtual I end(U)=0;virtual I restart(I)=0;};
 struct ParamInfo {U id; W title[128],shortName[128],units[128]; I steps;double def;I unit,flags;};
-struct Rect {I left,top,right,bottom;};
+struct VstRect {I left,top,right,bottom;};
 struct View:Unknown{
  virtual I platform(const char*)=0;virtual I attach(void*,const char*)=0;virtual I remove()=0;
  virtual I wheel(float)=0;virtual I keyDown(W,short,short)=0;virtual I keyUp(W,short,short)=0;
- virtual I size(Rect*)=0;virtual I resize(Rect*)=0;virtual I focus(Bool)=0;
- virtual I frame(Unknown*)=0;virtual I canResize()=0;virtual I constrain(Rect*)=0;
+ virtual I size(VstRect*)=0;virtual I resize(VstRect*)=0;virtual I focus(Bool)=0;
+ virtual I frame(Unknown*)=0;virtual I canResize()=0;virtual I constrain(VstRect*)=0;
 };
 struct Controller:Base{
  virtual I componentState(Stream*)=0;virtual I setState(Stream*)=0;virtual I getState(Stream*)=0;
